@@ -61,6 +61,8 @@ class FeedRepositoryImpl(
     private val onStored: (String) -> Unit = {},
     /** news.google.com wrapper → the publisher's own URL (null if it can't be found). */
     private val resolveLink: suspend (String) -> String? = { null },
+    /** Production admission gate. Returns the verified direct publisher URL, or null. */
+    private val verifyFreeArticle: (suspend (String) -> String?)? = null,
 ) : FeedRepository {
 
     private val norm: (String) -> String = { registry.normalizeDomain(it) }
@@ -82,7 +84,8 @@ class FeedRepositoryImpl(
      * Curated order: editorial prominence + coverage across every loaded topic + freshness
      * + source authority + section fit, then diversified. See [FeedRanker].
      */
-    private fun rank(topic: Topic, articles: List<Article>): List<Article> {
+    private suspend fun rank(topic: Topic, candidates: List<Article>): List<Article> {
+        val articles = admitted(candidates)
         pool[topic.id] = articles
         val categories = catalog().associate { it.url to it.category }
         val related = FeedRanker.relatedCoverage(pool.values.flatten(), norm)
@@ -109,7 +112,24 @@ class FeedRepositoryImpl(
     override suspend fun cachedArticles(topicId: String): List<Article> = cached(topicId)
 
     private suspend fun cached(topicId: String): List<Article> =
-        runCatching { dao.getByTopic(topicId).map { it.toArticle() } }.getOrDefault(emptyList())
+        admitted(runCatching { dao.getByTopic(topicId).map { it.toArticle() } }.getOrDefault(emptyList()))
+
+    /** All feed ingress (live, snapshots, disk cache) fails closed when verification is enabled. */
+    private val admissionGate = Semaphore(4)
+    private suspend fun admitted(articles: List<Article>): List<Article> {
+        val verifier = verifyFreeArticle ?: return articles
+        val resolved = withPublisherLinks(articles)
+        return coroutineScope {
+            resolved.map { article -> async {
+                val url = article.originalUrl ?: return@async null
+                if (!news.openwire.domain.engine.FreeNewsPolicy.publisherUrl(url)) return@async null
+                val direct = admissionGate.withPermit { verifier(url) } ?: return@async null
+                if (!news.openwire.domain.engine.FreeNewsPolicy.publisherUrl(direct)) return@async null
+                article.copy(originalUrl = direct, targetUrl = direct, domain = norm(direct),
+                    archiveUrl = null, status = "free", badge = "Free", alsoCoveredBy = emptyList())
+            } }.awaitAll().filterNotNull().distinctBy { it.originalUrl }
+        }
+    }
 
     /**
      * Swaps Google News wrapper links for the publisher's own (and routes them around the
@@ -131,6 +151,7 @@ class FeedRepositoryImpl(
 
     /** Emits [list] again once its Google links are swapped for publisher links (if any changed). */
     private suspend fun FlowCollector<FeedResult>.resolveAndEmit(topicId: String, list: List<Article>, updatedAt: Long, failed: List<String> = emptyList()) {
+        if (verifyFreeArticle != null) return // Admission resolves and verifies before publication.
         val resolved = withPublisherLinks(list)
         if (resolved != list) {
             store(topicId, resolved)
@@ -326,7 +347,8 @@ class FeedRepositoryImpl(
         woven = rank(topic, woven) // LATEST stays chronological inside the ranker
 
         if (woven.isEmpty()) {
-            if (cached.isEmpty()) emit(FeedResult.Empty(topic.id))
+            if (verifyFreeArticle != null) store(topic.id, emptyList())
+            if (cached.isEmpty() || verifyFreeArticle != null) emit(FeedResult.Empty(topic.id))
             return
         }
         store(topic.id, woven)

@@ -106,6 +106,8 @@ class AppContainer(context: Context) {
     /** Black Glass / Editorial Paper preference. */
     val appearanceStore: AppearanceStore by lazy { AppearanceStore(context) }
 
+    private val freeArticleVerifier by lazy { news.openwire.data.remote.FreeArticleVerifier() }
+
     val feedRepository: FeedRepository by lazy {
         FeedRepositoryImpl(
             remote = FallbackNewsRemote(primary = NewsRemoteDataSource(baseUrl = news.openwire.BuildConfig.DATA_BASE_URL), fallback = AssetNewsDataSource(context)),
@@ -120,6 +122,7 @@ class AppContainer(context: Context) {
             interests = { libraryStore.interestDomains() },
             onStored = { news.openwire.widget.WidgetSync.feedsChanged(context) },
             resolveLink = { googleLinks.resolve(it) },
+            verifyFreeArticle = { freeArticleVerifier.verify(it) },
         )
     }
 

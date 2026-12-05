@@ -90,6 +90,25 @@ class FeedRepositoryTest {
     }
 
     @Test
+    fun freeAdmissionFiltersSnapshotsAndPreviouslyStoredArticles() = runTest {
+        val dao = FakeArticleDao()
+        val free = "https://www.ansa.it/notizie/a.html"
+        val paid = "https://www.ansa.it/notizie/b.html"
+        val remote = FakeNewsRemote(listOf(
+            ArticleDto(id = "a", title = "Notizia gratuita", originalUrl = free),
+            ArticleDto(id = "b", title = "Notizia riservata", originalUrl = paid),
+            ArticleDto(id = "c", title = "Fonte estranea", originalUrl = "https://example.org/notizia"),
+        ))
+        repo(remote, dao).observeTopic(topic()).toList()
+        val gated = FeedRepositoryImpl(remote, GoogleNewsRssSource(), RssNormalizer(DomainRegistry()), dao,
+            verifyFreeArticle = { if (it == free) it else null })
+        val results = gated.observeTopic(topic()).toList().filterIsInstance<FeedResult.Success>()
+        assertTrue(results.isNotEmpty())
+        assertTrue(results.all { it.articles.map { a -> a.originalUrl } == listOf(free) })
+        assertEquals(listOf(free), gated.cachedArticles("TOP").map { it.originalUrl })
+    }
+
+    @Test
     fun liveOnlyTopicReturnsEmpty() = runTest {
         val results = repo(FakeNewsRemote()).observeTopic(topic(snapshotFile = null, liveOnly = true)).toList()
         assertTrue(results.last() is FeedResult.Empty)
