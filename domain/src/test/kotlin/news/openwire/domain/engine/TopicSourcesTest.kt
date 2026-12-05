@@ -31,7 +31,8 @@ class TopicSourcesTest {
         assertTrue(t.id.startsWith("CUSTOM_T") && t.id.count { it == '_' } == 2)
         assertNotEquals(TopicRegistry.slug("الشرق الأوسط"), TopicRegistry.slug("الخليج"))
         assertEquals("ar", TopicRegistry.searchCountryFor(listOf("الشرق الأوسط"), LocalEdition.DEFAULT).hl)
-        assertEquals("US", TopicRegistry.searchCountryFor(listOf("Middle East"), LocalEdition.DEFAULT).code)
+        assertEquals("IT", TopicRegistry.searchCountryFor(listOf("Middle East"), LocalEdition.DEFAULT).code)
+        assertEquals("US", TopicRegistry.searchCountryFor(listOf("Middle East"), LocalEdition("Washington", "DC", "US")).code)
     }
 
     @Test fun sourcesOnlyTopicsDontSearch() {

@@ -17,15 +17,20 @@ import org.junit.Test
 
 class TopicCatalogTest {
     @Test fun editionDrivesNationalAndLocalTopics() {
-        val t = TopicRegistry.defaultTopics(LocalEdition("London", "England", "GB"))
+        val t = TopicRegistry.defaultTopics(LocalEdition("London", "England", "GB"), "en")
         assertEquals("UK", t.first { it.id == "US" }.label)
         assertTrue(t.first { it.id == "US" }.liveUrl!!.contains("gl=GB"))
         assertEquals("London", t.first { it.id == "WASHINGTON_DC" }.label)
         assertTrue(t.first { it.id == "WASHINGTON_DC" }.liveUrl!!.contains("q=%22London%22"))
     }
 
-    @Test fun defaultLocalQueryIsWashingtonDc() {
-        assertTrue(TopicRegistry.defaultTopics().first { it.id == "WASHINGTON_DC" }.liveUrl!!.contains("q=%22Washington+D.C.%22"))
+    @Test fun defaultLocalQueryIsRome() {
+        val topics = TopicRegistry.defaultTopics(appLanguage = "it")
+        val local = topics.first { it.id == "WASHINGTON_DC" }
+        assertEquals("Roma", local.label)
+        assertTrue(local.liveUrl!!.contains("q=%22Roma%22"))
+        assertTrue(local.liveUrl!!.contains("gl=IT"))
+        assertTrue(topics.first { it.id == "US" }.liveUrl!!.contains("gl=IT"))
     }
 
     @Test fun orderAndVisibilityApplied() {

@@ -1,0 +1,1 @@
+Dr.Lode News 1.0 alpha 01: independent application identity, Italian edition, initial Italian translations and candidate Italian news sources. Free-only filtering is not yet complete.
