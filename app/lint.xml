@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Alpha: Italian resources are intentionally partial; Android uses default strings.
+         Keep MissingTranslation visible as a warning until localization is complete.
+         All other lint errors remain fatal. Remove this exception before stable release. -->
+    <issue id="MissingTranslation" severity="warning" />
+</lint>
