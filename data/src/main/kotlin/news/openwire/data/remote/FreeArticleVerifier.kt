@@ -32,7 +32,15 @@ class FreeArticleVerifier {
         result
     }
 
-    private fun fetch(original: String): String? {
+    internal data class VerifiedPage(val url: String, val html: String)
+
+    internal suspend fun verifiedPage(url: String): VerifiedPage? = withContext(Dispatchers.IO) {
+        try { fetchPage(url) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+    }
+
+    private fun fetch(original: String): String? = fetchPage(original)?.url
+
+    private fun fetchPage(original: String): VerifiedPage? {
         var current = original
         repeat(4) {
             if (!FreeNewsPolicy.publisherUrl(current)) return null
@@ -47,7 +55,8 @@ class FreeArticleVerifier {
                     if (!type.contains("text/html") && !type.contains("application/xhtml+xml")) return null
                     val bytes = response.peekBody(2_000_001L).bytes()
                     if (bytes.size > 2_000_000) return null
-                    return current.takeIf { acceptsHtml(original, current, bytes.toString(Charsets.UTF_8)) }
+                    val html = bytes.toString(Charsets.UTF_8)
+                    return if (acceptsHtml(original, current, html)) VerifiedPage(current, html) else null
                 }
             }
             current = next ?: return null

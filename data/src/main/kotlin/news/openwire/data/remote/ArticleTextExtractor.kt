@@ -167,76 +167,11 @@ class ArticleTextExtractor(
      * pages), the Wayback Machine and archive.today — and the first complete article wins.
      * If none is complete within [BUDGET_MS], the longest partial text is returned.
      */
-    suspend fun extract(link: String, title: String? = null): ArticleContent? = kotlinx.coroutines.coroutineScope {
-        val started = System.currentTimeMillis()
-        // Google News wrappers carry no article: read the publisher's page instead.
-        val url = if (news.openwire.domain.engine.GoogleNewsUrls.isGoogleNewsUrl(link)) {
-            resolveLink(link) ?: run {
-                if (diagnostics) android.util.Log.i("EditroveReader", "${System.currentTimeMillis() - started}ms UNRESOLVED ${link.take(90)}")
-                return@coroutineScope null
-            }
-        } else link
-        val refused = news.openwire.domain.engine.FeedDiscovery.domainOf(url)?.let { it in refusing } == true
-        val paywalled = refused || runCatching { archiveFirst(url) }.getOrDefault(false)
-        val results = kotlinx.coroutines.channels.Channel<ArticleContent?>(capacity = 8)
-        val jobs = mutableListOf<kotlinx.coroutines.Job>()
-        fun race(delayMs: Long = 0, block: suspend () -> ArticleContent?) {
-            jobs += this@coroutineScope.launch {
-                if (delayMs > 0) kotlinx.coroutines.delay(delayMs)
-                results.send(runCatching { block() }.getOrNull())
-            }
-        }
-        val publisher = this@coroutineScope.async { extractFrom(url)?.copy(via = TextSource.PUBLISHER, viaUrl = url) }
-        race { publisher.await() }
-        // Browser render when the plain fetch is refused or thin (France 24, script-built pages).
-        race {
-            val p = publisher.await()
-            if (p != null && p.text.length >= 600) null
-            else renderPage(url)?.let { parse(it, url) }?.copy(via = TextSource.PUBLISHER, viaUrl = url)
-        }
-        // Archives: immediately for paywalled sites, otherwise only if the publisher is slow.
-        val archiveDelay = if (paywalled) 0L else 4_000L
-        race(archiveDelay) {
-            if (!paywalled && complete(publisher.await(), false)) null
-            else waybackSnapshot(url)?.let { snap -> extractFrom(snap.second)?.copy(via = TextSource.WAYBACK, viaUrl = snap.first) }
-        }
-        race(archiveDelay) {
-            if (!paywalled && complete(publisher.await(), false)) null
-            else extractFrom("https://archive.ph/newest/$url")?.copy(via = TextSource.ARCHIVE_TODAY, viaUrl = "https://archive.ph/newest/$url")
-        }
-        val got = mutableListOf<ArticleContent>()
-        var winner: ArticleContent? = null
-        var deadline = started + BUDGET_MS
-        var pending = jobs.size
-        while (pending > 0 && winner == null) {
-            val left = deadline - System.currentTimeMillis()
-            if (left <= 0) break
-            val r = kotlinx.coroutines.withTimeoutOrNull(left) { results.receive() } ?: if (System.currentTimeMillis() >= deadline) break else { pending--; continue }
-            pending--
-            // Text that isn't about this headline (a privacy notice, another story) never counts.
-            if (!relevant(r, title)) {
-                if (diagnostics) android.util.Log.i("EditroveReader", "off-topic ${r.via} ${r.paragraphs.firstOrNull()?.take(80)}")
-                continue
-            }
-            got += r
-            // A paywalled publisher's own page is usually a teaser: it only counts when it is
-            // clearly the whole piece; otherwise give the archives a few more seconds, then stop.
-            val ok = if (paywalled && r.via == TextSource.PUBLISHER) complete(r) && r.text.length >= PAYWALL_FULL_CHARS else complete(r, paywalled || r.via != TextSource.PUBLISHER)
-            if (ok) winner = r
-            else if (paywalled && r.via == TextSource.PUBLISHER && r.text.length >= 300) deadline = minOf(deadline, System.currentTimeMillis() + TEASER_GRACE_MS)
-        }
-        jobs.forEach { it.cancel() }
-        publisher.cancel()
-        val meta = got.firstOrNull { it.via == TextSource.PUBLISHER }
-        val out = winner?.let { if (it.via == TextSource.PUBLISHER) it else it.mergeMeta(meta) }
-            ?: got.maxByOrNull { it.text.length }?.let { (if (it.via == TextSource.PUBLISHER) it else it.mergeMeta(meta))?.copy(partial = true) }
-        // Nothing readable (the site turned the reader away and no archive has it yet): the same
-        // story from other newsrooms, credited in the reader. Works for any outlet, not a list.
-        val final = if ((out == null || (out.partial && out.text.length < 1_200)) && !title.isNullOrBlank()) {
-            runCatching { fromOtherOutlets(title, url) }.getOrNull()?.let { o -> if (out != null && out.text.length > o.text.length) out else o.mergeMeta(meta) ?: o } ?: out
-        } else out
-        if (diagnostics) android.util.Log.i("EditroveReader", "${System.currentTimeMillis() - started}ms ${final?.via ?: "NONE"} ${final?.text?.length ?: 0}ch partial=${final?.partial} paywalled=$paywalled refused=$refused ${url.take(90)}")
-        final
+    private val freeVerifier = FreeArticleVerifier()
+
+    suspend fun extract(link: String, title: String? = null): ArticleContent? {
+        val url = if (news.openwire.domain.engine.GoogleNewsUrls.isGoogleNewsUrl(link)) resolveLink(link) ?: return null else link
+        return extractFrom(url)?.takeIf { complete(it, false) && relevant(it, title) }
     }
 
     /**
@@ -244,7 +179,7 @@ class ArticleTextExtractor(
      * reports with the same headline from other outlets (open ones first), the best full text
      * is shown with its outlet credited, and key points are drawn from every report read.
      */
-    suspend fun fromOtherOutlets(title: String, originalUrl: String?, country: String = "US"): ArticleContent? {
+    suspend fun fromOtherOutlets(title: String, originalUrl: String?, country: String = "IT"): ArticleContent? {
         val reports = otherReports(title, originalUrl, country)
         val best = reports.firstOrNull() ?: return null
         val clean = cleanTitle(title)
@@ -315,20 +250,6 @@ class ArticleTextExtractor(
         imageUrl = publisher?.imageUrl ?: imageUrl,
     )
 
-    /** (viewer URL, raw capture URL) of the closest Wayback snapshot, if one exists. */
-    private suspend fun waybackSnapshot(url: String): Pair<String, String>? = withContext(Dispatchers.IO) {
-        try {
-            val api = "https://archive.org/wayback/available?url=" + java.net.URLEncoder.encode(url, "UTF-8")
-            val body = get(api) ?: return@withContext null
-            val snap = RX_2.find(body)?.groupValues?.get(1) ?: return@withContext null
-            val viewer = snap.replaceFirst("http:", "https:")
-            val raw = RX_3.replace(viewer) { "/web/${it.groupValues[1]}id_/" }
-            viewer to raw
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     private fun isBoilerplate(p: String): Boolean {
         if (BARE_URL.matches(p.trim())) return true
         val l = p.lowercase()
@@ -346,7 +267,6 @@ class ArticleTextExtractor(
      * out, as is anything not about the headline. Null when nothing readable was found.
      */
     suspend fun excerpt(link: String, title: String, skip: String? = null, chars: Int = 1_400): String? {
-        excerpts[link]?.let { return it.ifEmpty { null } }
         val text = excerptPermits.withPermit {
             val url = if (news.openwire.domain.engine.GoogleNewsUrls.isGoogleNewsUrl(link)) resolveLink(link) ?: return@withPermit null else link
             fun body(c: ArticleContent?): String? {
@@ -360,7 +280,6 @@ class ArticleTextExtractor(
             body(withTimeoutOrNull(6_000) { extractFrom(url) })
                 ?: body(withTimeoutOrNull(12_000) { extract(url, title) })
         }
-        excerpts[link] = text.orEmpty()
         return text
     }
 
@@ -369,14 +288,12 @@ class ArticleTextExtractor(
      * paragraph. One plain page fetch (no browser render or archive race), cached.
      */
     suspend fun preview(link: String, title: String): String? {
-        previews[link]?.let { return it.ifEmpty { null } }
         val url = if (news.openwire.domain.engine.GoogleNewsUrls.isGoogleNewsUrl(link)) resolveLink(link) ?: return null else link
         fun pick(c: ArticleContent?) = (listOfNotNull(c?.description) + c?.paragraphs?.take(3).orEmpty())
             .map { it.trim() }
             .firstOrNull { it.length > 40 && news.openwire.domain.engine.FeedWeaver.calculateTitleSimilarity(it, title) < 0.7 && aboutTitle(it, title) }
         // A plain fetch first; pages built by scripts get the reader's full extraction.
         val text = pick(withTimeoutOrNull(8_000) { extractFrom(url) }) ?: pick(withTimeoutOrNull(20_000) { extract(url) })
-        previews[link] = text.orEmpty()
         return text
     }
 
@@ -425,12 +342,9 @@ class ArticleTextExtractor(
         return shared >= 2 && shared >= head.size * 0.6
     }
 
-    private suspend fun extractFrom(url: String): ArticleContent? = withContext(Dispatchers.IO) {
-        try {
-            get(url)?.let { parse(it, url) }
-        } catch (e: Exception) {
-            null
-        }
+    private suspend fun extractFrom(url: String): ArticleContent? {
+        val page = freeVerifier.verifiedPage(url) ?: return null
+        return parse(page.html, page.url)?.copy(via = TextSource.PUBLISHER, viaUrl = page.url)
     }
 
     private fun parse(html: String, baseUrl: String = ""): ArticleContent? {
@@ -706,30 +620,7 @@ class ArticleTextExtractor(
         (selectFirst("meta[property=$key]") ?: selectFirst("meta[name=$key]"))
             ?.attr("content")?.trim()?.takeIf { it.isNotEmpty() }
 
-    private fun get(url: String): String? {
-        fetch(url, MOBILE_UA)?.let { return it }
-        // Some sites refuse phone-style requests but serve a desktop browser.
-        return fetch(url, DESKTOP_UA)
-    }
 
-    private fun fetch(url: String, ua: String): String? {
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", ua)
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-            .header("Accept-Language", "en-US,en;q=0.9")
-            .build()
-        client.newCall(request).execute().use { response ->
-            // A site that turns readers away (401/403, or a 429 bot wall) is remembered for this run.
-            if (response.code in REFUSED) news.openwire.domain.engine.FeedDiscovery.domainOf(url)?.let { refusing += it }
-            if (!response.isSuccessful) return null
-            return response.body?.string()
-        }
-    }
-
-    /** Sites that refused the reader this session: their stories go straight to archives and other outlets. */
-    private val refusing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-    private val REFUSED = setOf(401, 403, 429, 451)
 }
 
 // Compiled once: Android compiles regexes natively (ICU), so building them per call is costly.
