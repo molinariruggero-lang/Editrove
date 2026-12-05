@@ -16,6 +16,7 @@ object Languages {
         Language("fr", "Français", "French"),
         Language("es", "Español", "Spanish"),
         Language("de", "Deutsch", "German"),
+        Language("it", "Italiano", "Italian"),
     )
 
     fun of(code: String?): Language? {
@@ -25,7 +26,7 @@ object Languages {
 
     /** The language in use: the chosen one, else the phone's when Editrove speaks it, else English. */
     fun effective(chosen: String?): String =
-        of(chosen?.takeIf { it.isNotBlank() })?.code ?: of(Locale.getDefault().language)?.code ?: "en"
+        of(chosen?.takeIf { it.isNotBlank() })?.code ?: of(Locale.getDefault().language)?.code ?: "it"
 
     /** The app language an edition country reads in (null when Editrove isn't translated into it). */
     fun forCountry(code: String): Language? = of(TopicRegistry.country(code).language)
@@ -63,6 +64,13 @@ object Languages {
                 d == 1L -> "Gestern"
                 else -> "Vor $d T."
             }
+            "it" -> when {
+                minutes < 1 -> "Adesso"
+                minutes < 60 -> "$minutes min fa"
+                h < 24 -> "$h h fa"
+                d == 1L -> "Ieri"
+                else -> "$d g fa"
+            }
             else -> when {
                 minutes < 1 -> "Just now"
                 minutes < 60 -> "${minutes}m ago"
@@ -89,8 +97,10 @@ object Languages {
         "LIFESTYLE" to listOf("Lifestyle", "صحة وحياة", "Vie & santé", "Estilo de vida", "Leben"),
     )
 
+    private val IT_TOPICS = mapOf("TOP" to "In primo piano", "LATEST" to "Ultime notizie", "AI" to "Intelligenza artificiale", "BUSINESS" to "Economia", "TECHNOLOGY" to "Tecnologia", "INTERNATIONAL" to "Mondo", "SCIENCE" to "Scienza", "ENTERTAINMENT" to "Cultura e spettacoli", "SPORTS" to "Sport", "POLITICS" to "Politica", "FINANCE" to "Finanza", "LIFESTYLE" to "Salute e benessere")
+
     fun topicName(id: String, lang: String): String? =
-        TOPIC_NAMES[id]?.get(ALL.indexOfFirst { it.code == (of(lang)?.code ?: "en") }.coerceAtLeast(0))
+        if (of(lang)?.code == "it") IT_TOPICS[id] else TOPIC_NAMES[id]?.getOrNull(ALL.indexOfFirst { it.code == (of(lang)?.code ?: "en") }.coerceAtLeast(0))
 
     /** A country's name for its national tab ("US", "مصر", "Égypte"). */
     fun countryName(code: String, lang: String): String {
@@ -106,10 +116,12 @@ object Languages {
             "fr" -> "\"intelligence artificielle\" OR IA when:2d"
             "es" -> "\"inteligencia artificial\" OR IA when:2d"
             "de" -> "\"künstliche Intelligenz\" OR KI when:2d"
+            "it" -> "\"intelligenza artificiale\" OR IA when:2d"
             else -> "\"artificial intelligence\" OR AI when:2d"
         }
         "POLITICS" -> when (lang) {
             "ar" -> "سياسة when:1d"; "fr" -> "politique when:1d"; "es" -> "política when:1d"; "de" -> "Politik when:1d"
+            "it" -> "politica when:1d"
             else -> "politics when:1d"
         }
         else -> when (lang) { // FINANCE
@@ -117,6 +129,7 @@ object Languages {
             "fr" -> "bourse OR économie OR marchés when:1d"
             "es" -> "bolsa OR economía OR mercados when:1d"
             "de" -> "Börse OR Wirtschaft OR Märkte when:1d"
+            "it" -> "borsa OR economia OR mercati when:1d"
             else -> "stock market OR economy OR markets when:1d"
         }
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Editrove</string>
+    <string name="app_name" translatable="false">Dr.Lode News</string>
     <string name="share_label">Open in Editrove</string>
     <string name="widget_audio_label">Daily Brief</string>
     <string name="widget_audio_desc">The Editrove Daily Brief: play, skip and jump between stories of your audio briefing.</string>
@@ -275,7 +275,7 @@
     <string name="credits_body">Editrove — editorial judgment meets a trove of stories. Editrove began as a fork of the original OpenWire web app by Anson Lai, whose paywall engine, source catalog and feed pipeline it ports and builds on.</string>
     <string name="credits_type">Typefaces: Newsreader, Inter and JetBrains Mono (SIL Open Font License). Briefing music: royalty-free from Fesliyan Studios (fesliyanstudios.com). Built-in voices: sherpa-onnx (Apache 2.0) with Piper voices.</string>
     <string name="license">License</string>
-    <string name="license_body">Free software under the GNU Affero General Public License v3.0. Source code: github.com/mgmourad/Editrove</string>
+    <string name="license_body">Free software under the GNU Affero General Public License v3.0. Source code: github.com/molinariruggero-lang/Editrove</string>
     <string name="briefing_intro">Your briefing is read by your phone\'s own text-to-speech voice with a news-anchor script, an opening cue and transition stings. Nothing leaves your device.</string>
     <string name="scheduled_hint">At each time you\'ll get a notification. Tap it and Editrove fetches the latest Top Stories and starts playing.</string>
     <string name="exact_hint">Briefings may arrive up to 10 minutes late. Tap to allow exact timing.</string>

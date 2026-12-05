@@ -13,7 +13,7 @@ data class LocalEdition(
     val displayName: String get() = if (city.equals(region, ignoreCase = true)) city else "$city, $region"
 
     companion object {
-        /** SPEC §6.4: the default edition is the US with Washington, D.C. as the local city. */
-        val DEFAULT = LocalEdition(city = "Washington, D.C.", region = "District of Columbia", country = "US")
+        /** SPEC §6.4: the default edition is Italy with Rome as the initial local city. */
+        val DEFAULT = LocalEdition(city = "Roma", region = "Lazio", country = "IT")
     }
 }

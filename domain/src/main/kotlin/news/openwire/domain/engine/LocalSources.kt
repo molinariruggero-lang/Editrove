@@ -28,6 +28,18 @@ object LocalSources {
 
     /** The edition country's own newsrooms. */
     fun forCountry(code: String): List<Suggestion> = when (code.uppercase()) {
+        "IT" -> listOf(
+            site("ANSA", "ansa.it", "IT", "it"),
+            site("AGI", "agi.it", "IT", "it"),
+            site("RaiNews", "rainews.it", "IT", "it"),
+            site("Sky TG24", "tg24.sky.it", "IT", "it"),
+            site("TGcom24", "tgcom24.mediaset.it", "IT", "it"),
+            site("Fanpage", "fanpage.it", "IT", "it"),
+            site("Today", "today.it", "IT", "it"),
+            site("HDblog", "hdblog.it", "IT", "it"),
+            site("DDay", "dday.it", "IT", "it"),
+            site("Il Post", "ilpost.it", "IT", "it"),
+        ),
         "EG" -> listOf(
             site("Al-Ahram · الأهرام", "ahram.org.eg", "EG", "ar"),
             rss("Al-Masry Al-Youm · المصري اليوم", "https://www.almasryalyoum.com/rss/rssfeeds", "almasryalyoum.com", "ar"),
