@@ -39,7 +39,7 @@ object LocalSources {
             site("HDblog", "hdblog.it", "IT", "it"),
             site("DDay", "dday.it", "IT", "it"),
             site("Il Post", "ilpost.it", "IT", "it"),
-        ),
+        )
         "EG" -> listOf(
             site("Al-Ahram · الأهرام", "ahram.org.eg", "EG", "ar"),
             rss("Al-Masry Al-Youm · المصري اليوم", "https://www.almasryalyoum.com/rss/rssfeeds", "almasryalyoum.com", "ar"),
