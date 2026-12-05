@@ -21,7 +21,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import news.openwire.EditroveActivity
 import news.openwire.OpenWireApp
-import news.openwire.data.repository.toArticle
 import news.openwire.domain.engine.NewsProcessor
 import news.openwire.domain.engine.TopicRegistry
 import news.openwire.domain.model.Article
@@ -29,12 +28,12 @@ import news.openwire.domain.model.Topic
 
 /** A story as a widget shows it: the article, its photo (if any) and whether it's saved. */
 data class WidgetStory(val article: Article, val photo: Bitmap?, val saved: Boolean) {
-    val source: String get() = (article.source ?: article.domain ?: "Editrove").uppercase()
+    val source: String get() = (article.source ?: article.domain ?: "Dr.Lode News").uppercase()
     val age: String get() = NewsProcessor.formatRelativeTime(article.publishedAt).uppercase()
     val category: String get() = WidgetData.category(article)
 }
 
-/** Reads what the widgets show from the app's own cache — no network for the feed itself. */
+/** Reads widget stories through the same verified cache gate as the main feed. */
 object WidgetData {
 
     private fun container(context: Context) = (context.applicationContext as OpenWireApp).container
@@ -50,7 +49,7 @@ object WidgetData {
 
     /** Cached stories of a topic, in curated order. */
     suspend fun articles(context: Context, topicId: String): List<Article> = withContext(Dispatchers.IO) {
-        runCatching { container(context).database.articleDao().getByTopic(topicId).map { it.toArticle() } }.getOrDefault(emptyList())
+        container(context).feedRepository.cachedArticles(topicId)
     }
 
     /** Refetches a topic when its cache is older than [maxAgeMs] (waits up to ~8 s). */
@@ -127,7 +126,7 @@ object WidgetData {
     fun findArticle(context: Context, id: String, candidates: List<Article>): Article? =
         candidates.firstOrNull { it.id == id } ?: container(context).libraryStore.saved.value.firstOrNull { it.id == id }
 
-    /** Opens a story in Editrove's reader (routed around its paywall, like a notification tap). */
+    /** Opens a story in the reader, which independently verifies free publisher access. */
     fun openIntent(context: Context, a: Article): Intent =
         Intent(context, EditroveActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
