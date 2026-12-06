@@ -689,7 +689,7 @@ private fun CompactLayout(
             onSelectTab = onSelectTab,
             compact = navCompact,
             haze = haze,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 20.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
         )
     }
 }
@@ -846,7 +846,7 @@ private fun TabFeed(
                     NavTab.DISCOVER -> tr(R.string.page_discover) to tr(R.string.slogan_discover)
                     NavTab.AUDIO -> tr(R.string.page_audio) to tr(R.string.slogan_audio)
                     NavTab.SAVED -> tr(R.string.page_saved) to tr(R.string.slogan_saved)
-                    else -> "Editrove" to null
+                    else -> "Dr.Lode News" to null
                 }
                 Masthead(userSettings.edition.city, onEdition = { vm.openSettings() }, onSettings = { vm.openSettings() }, title = title, slogan = slogan)
             }
@@ -1103,40 +1103,30 @@ private fun BottomNavPill(
     modifier: Modifier = Modifier,
 ) {
     val g = Glass
-    val scale by animateFloatAsState(if (compact) 0.9f else 1f, springTween(380), label = "navScale")
-    val alpha by animateFloatAsState(if (compact) 0.85f else 1f, tween(300), label = "navAlpha")
-    // Six pages: tighter spacing on narrow (cover) screens so every tab fits.
-    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 420
+    // Stable, full-width navigation: every destination remains visible and labelled.
     Row(
-        modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale; this.alpha = alpha }
-            .glassSurface(PillShape, fill = Color.Transparent, elevation = 16.dp)
-            .frostedGlass(haze)
-            .padding(horizontal = if (narrow) 6.dp else 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (narrow) 1.dp else 8.dp),
+        modifier = modifier.fillMaxWidth().background(g.deviceBg)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         NavTab.entries.forEach { tab ->
             val active = tab == selectedTab
-            val bg by animateColorAsState(if (active) g.accent else Color.Transparent, springTween(320), label = "navBg")
-            val tint by animateColorAsState(if (active) Color.White else g.textPrimary.copy(alpha = 0.7f), springTween(320), label = "navTint")
-            Row(
-                modifier = Modifier
-                    .glowShadow(g.accent, if (active) 8.dp else 0.dp)
-                    .clip(PillShape)
-                    .background(bg)
-                    .clickable { onSelectTab(tab) }
-                    .padding(horizontal = if (active) (if (narrow) 13.dp else 18.dp) else (if (narrow) 10.dp else 14.dp), vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            val tint = if (active) g.accent else g.textSecondary
+            Column(
+                modifier = Modifier.weight(1f).clip(Corner(12.dp))
+                    .clickable { onSelectTab(tab) }.padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(tab.icon, contentDescription = tab.label, tint = tint, modifier = Modifier.size(20.dp))
-                AnimatedVisibility(
-                    active,
-                    enter = expandHorizontally(springTween(360)) + fadeIn(springTween(360)),
-                    exit = shrinkHorizontally(springTween(300)) + fadeOut(tween(120)),
+                Box(
+                    Modifier.width(44.dp).height(30.dp).clip(PillShape)
+                        .background(if (active) g.accent.copy(alpha = 0.16f) else Color.Transparent),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(tab.label, style = sans(13.5.sp, FontWeight.SemiBold), color = Color.White, maxLines = 1, modifier = Modifier.padding(start = if (narrow) 6.dp else 8.dp).widthIn(max = 96.dp))
+                    Icon(tab.icon, contentDescription = tab.label, tint = tint, modifier = Modifier.size(20.dp))
                 }
+                Spacer(Modifier.height(3.dp))
+                Text(tab.label, style = sans(10.sp, if (active) FontWeight.SemiBold else FontWeight.Medium),
+                    color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -1203,7 +1193,7 @@ private fun SideRail(
                     (LocalContext.current.applicationContext as OpenWireApp).container.appearanceStore.appIcon.collectAsState().value
                         .let { news.openwire.ui.theme.AppIcon.of(it).resolve(isSystemInDarkTheme()).picture },
                 ),
-                contentDescription = "Editrove",
+                contentDescription = "Dr.Lode News",
                 modifier = Modifier.size(36.dp).clip(Corner(16.dp)),
             )
             Spacer(Modifier.height(20.dp))
