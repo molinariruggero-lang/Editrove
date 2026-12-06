@@ -1,0 +1,4 @@
+Dr.Lode News Alpha 03
+- Add direct ANSA headlines, international and economy feeds.
+- Add a dedicated finance dashboard with Yahoo Finance quotes and Italian headline discovery.
+- Keep existing sections and free-article verification.
