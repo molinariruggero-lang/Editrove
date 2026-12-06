@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<resources>
+    <string name="n_refresh_channel">Aggiornamento in background</string>
+    <string name="n_updating">Aggiornamento notizie</string>
+    <string name="n_headlines_channel">Nuove notizie</string>
+    <string name="n_headlines_channel_desc">Nuove notizie sugli argomenti che segui</string>
+    <string name="n_breaking_channel">Ultim\'ora</string>
+    <string name="n_breaking_channel_desc">Notizie urgenti dalle testate che segui</string>
+    <string name="n_new_stories">%1$d nuove notizie</string>
+    <string name="n_topics_have_news">Novità in %1$d argomenti</string>
+    <string name="n_topic_new">%1$s · %2$d nuove notizie</string>
+    <string name="n_more">Altre: %1$d</string>
+    <string name="n_see_all">Mostra tutte (%1$d)</string>
+    <string name="n_breaking">Ultim\'ora</string>
+    <string name="n_pause_3h">Sospendi per 3 ore</string>
+</resources>
