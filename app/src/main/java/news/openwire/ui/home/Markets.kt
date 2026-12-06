@@ -112,7 +112,7 @@ private fun FinanceQuoteRow(q: MarketQuote) {
                 val value = if (cap == null) tr(R.string.finance_cap_unknown) else {
                     val scale = if (cap >= 1e12) 1e12 else if (cap >= 1e9) 1e9 else 1e6
                     val unit = if (scale == 1e12) "T" else if (scale == 1e9) "B" else "M"
-                    String.format(java.util.Locale.getDefault(), "€ %.2f %s", cap / scale, unit)
+                    String.format(java.util.Locale.ITALY, "€ %.2f %s", cap / scale, unit)
                 }
                 Text(value, style = sans(10.sp), color = g.textSecondary)
             }
