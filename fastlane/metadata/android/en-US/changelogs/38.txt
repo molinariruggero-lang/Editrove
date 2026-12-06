@@ -1,0 +1,1 @@
+Alpha 07: fonte economica RaiNews aggiuntiva e pulsante Riprova per le quotazioni non disponibili. Nessuna modifica alla firma o ai dati salvati.

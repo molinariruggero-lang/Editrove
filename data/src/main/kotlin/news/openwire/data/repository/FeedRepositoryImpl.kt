@@ -242,6 +242,7 @@ class FeedRepositoryImpl(
             "FINANCE" -> listOf(
                 source("yahoo_finance_it", "Yahoo Finanza", "https://it.finance.yahoo.com/", "it.finance.yahoo.com"),
                 source("ansa_economy", "ANSA Economia", "https://www.ansa.it/sito/notizie/economia/economia_rss.xml", "ansa.it"),
+                source("rai_economy", "RaiNews Economia", "https://www.rainews.it/rss/economia", "rainews.it"),
             )
             "BUSINESS" -> listOf(source("ansa_economy", "ANSA Economia", "https://www.ansa.it/sito/notizie/economia/economia_rss.xml", "ansa.it"))
             "SPORTS" -> listOf(source("rai_sports", "RaiNews", "https://www.rainews.it/rss/sport", "rainews.it"))

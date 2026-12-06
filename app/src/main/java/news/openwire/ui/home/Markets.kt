@@ -64,9 +64,10 @@ fun FinanceDashboard() {
     val source = LocalMarkets.current
     var quotes by remember { mutableStateOf<List<MarketQuote>?>(null) }
     var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(source) {
+    var refresh by remember { mutableStateOf(0) }
+    LaunchedEffect(source, refresh) {
         if (source != null) while (isActive) {
-            quotes = source.quotes()
+            quotes = source.quotes(maxAgeMs = if (refresh == 0) 30_000 else 0)
             delay(60_000)
         }
     }
@@ -74,8 +75,10 @@ fun FinanceDashboard() {
         Text(tr(R.string.finance_title), style = sans(23.sp, FontWeight.SemiBold), color = g.textPrimary)
         Text(tr(R.string.markets_disclaimer), style = sans(11.sp), color = g.textSecondary)
         val list = quotes
-        if (list == null) Text(tr(R.string.markets_loading), color = g.textSecondary)
-        else if (list.isEmpty()) Text(tr(R.string.markets_unavailable), color = g.textSecondary)
+        if (source == null || list?.isEmpty() == true) {
+            Text(tr(R.string.markets_unavailable), color = g.textSecondary)
+            androidx.compose.material3.TextButton(onClick = { refresh++ }, enabled = source != null) { Text("Riprova") }
+        } else if (list == null) Text(tr(R.string.markets_loading), color = g.textSecondary)
         else {
             val benchmarks = list.filter { it.symbol in Markets.BENCHMARKS }.sortedBy { Markets.BENCHMARKS.indexOf(it.symbol) }
             val crypto = Markets.rankedCrypto(list)
