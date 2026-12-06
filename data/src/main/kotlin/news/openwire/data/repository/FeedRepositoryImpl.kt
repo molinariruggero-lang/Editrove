@@ -228,11 +228,20 @@ class FeedRepositoryImpl(
             FeedSource(id, name, url, domain, topics = listOf(topicId), maxArticles = 12)
         return when (topicId) {
             "TOP", "LATEST", "US" -> listOf(
+                source("ansa_top", "ANSA", "https://www.ansa.it/sito/notizie/topnews/topnews_rss.xml", "ansa.it"),
                 source("rai_all", "RaiNews", "https://www.rainews.it/rss/tutti", "rainews.it"),
                 source("tgcom_home", "TGcom24", "https://www.tgcom24.mediaset.it/rss/homepage.xml", "tgcom24.mediaset.it"),
                 source("sky_latest", "Sky TG24", "https://tg24.sky.it/rss/tg24_flipboard.ultimenews.xml", "tg24.sky.it"),
             )
-            "INTERNATIONAL" -> listOf(source("rai_world", "RaiNews", "https://www.rainews.it/rss/esteri", "rainews.it"))
+            "INTERNATIONAL" -> listOf(
+                source("ansa_world", "ANSA", "https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml", "ansa.it"),
+                source("rai_world", "RaiNews", "https://www.rainews.it/rss/esteri", "rainews.it"),
+            )
+            "FINANCE" -> listOf(
+                source("yahoo_finance_it", "Yahoo Finanza", "https://it.finance.yahoo.com/", "it.finance.yahoo.com"),
+                source("ansa_economy", "ANSA Economia", "https://www.ansa.it/sito/notizie/economia/economia_rss.xml", "ansa.it"),
+            )
+            "BUSINESS" -> listOf(source("ansa_economy", "ANSA Economia", "https://www.ansa.it/sito/notizie/economia/economia_rss.xml", "ansa.it"))
             "SPORTS" -> listOf(source("rai_sports", "RaiNews", "https://www.rainews.it/rss/sport", "rainews.it"))
             else -> emptyList()
         }
@@ -289,7 +298,10 @@ class FeedRepositoryImpl(
                 async {
                     gate.withPermit {
                         try {
-                            val feed = reporter.time(rid, feedRef(cfg)) { rssSource.fetchFeed(cfg.url) }
+                            val feed = reporter.time(rid, feedRef(cfg)) {
+                                if (cfg.id == "yahoo_finance_it") rssSource.fetchYahooFinanceItaly()
+                                else rssSource.fetchFeed(cfg.url)
+                            }
                             val items = feed.items.mapIndexed { idx, item ->
                                 normalizer.normalize(
                                     item, topic.id, idx,

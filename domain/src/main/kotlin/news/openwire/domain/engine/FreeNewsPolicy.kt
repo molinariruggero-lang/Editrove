@@ -5,7 +5,7 @@ import java.net.URI
 
 /** Conservative admission policy. A publisher name or RSS excerpt is never proof of free access. */
 object FreeNewsPolicy {
-    private val publishers = setOf("ansa.it", "rainews.it", "agi.it", "tg24.sky.it", "tgcom24.mediaset.it")
+    private val publishers = setOf("ansa.it", "rainews.it", "agi.it", "tg24.sky.it", "tgcom24.mediaset.it", "it.finance.yahoo.com")
     private val paidPath = Regex("(?i)(^|/)(premium|abbonati|abbonamenti|paywall|login|subscribe)(/|$)")
     private val paidText = Regex("(?i)contenuto riservato|articolo riservato|solo per abbonati|continua a leggere abbonandoti|subscribe to continue|subscribers only|isAccessibleForFree[\\s\"]*:[\\s\"]*false")
 

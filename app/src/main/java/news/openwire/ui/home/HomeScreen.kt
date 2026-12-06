@@ -872,7 +872,21 @@ private fun TabFeed(
             )
             when (t) {
                 NavTab.TODAY, NavTab.AUDIO -> {
-                    fullRow("pills") { CategoryPills(topicsList, topicIndex, onSelect = { vm.selectTopic(it) }) }
+                    if (t == NavTab.TODAY && topicsList.any { it.id == "FINANCE" }) {
+                        fullRow("finance-entry") {
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = { vm.selectTopicId(if (topic.id == "FINANCE") "TOP" else "FINANCE") },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(tr(if (topic.id == "FINANCE") R.string.finance_back else R.string.finance_entry))
+                            }
+                        }
+                    }
+                    if (t == NavTab.TODAY && topic.id == "FINANCE") {
+                        fullRow("finance-dashboard") { FinanceDashboard() }
+                    } else {
+                        fullRow("pills") { CategoryPills(topicsList, topicIndex, onSelect = { vm.selectTopic(it) }) }
+                    }
                     when (val r = feeds[topic.id]) {
                         is FeedResult.Success -> {
                             fullRow("controls") {

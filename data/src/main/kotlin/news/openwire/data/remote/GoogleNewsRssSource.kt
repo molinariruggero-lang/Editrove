@@ -28,6 +28,37 @@ class GoogleNewsRssSource(
 
     suspend fun fetch(url: String): List<RssItem> = fetchFeed(url).items
 
+    /** Yahoo's Italian public front page, used only for headline/link discovery.
+     * Each article still passes the independent free-article admission policy.
+     */
+    suspend fun fetchYahooFinanceItaly(): ParsedFeed = withContext(Dispatchers.IO) {
+        val url = "https://it.finance.yahoo.com/"
+        client.newBuilder().callTimeout(12, TimeUnit.SECONDS).followRedirects(false).build()
+            .newCall(Request.Builder().url(url).header("User-Agent", UA)
+                .header("Accept", "text/html").header("Accept-Language", "it-IT,it;q=0.9").build()).execute().use { r ->
+                if (!r.isSuccessful) throw IOException("Yahoo Finanza: HTTP ${r.code}")
+                val bytes = r.peekBody(2_000_001L).bytes()
+                if (bytes.size > 2_000_000) throw IOException("Yahoo Finanza: page too large")
+                parseYahooFinanceItaly(bytes.toString(Charsets.UTF_8)).also { requireItems(it) }
+            }
+    }
+
+    internal fun parseYahooFinanceItaly(html: String): ParsedFeed {
+        val doc = org.jsoup.Jsoup.parse(html, "https://it.finance.yahoo.com/")
+        val items = doc.select("a[href]").mapNotNull { a ->
+            val uri = runCatching { java.net.URI(a.absUrl("href")) }.getOrNull() ?: return@mapNotNull null
+            val path = uri.path ?: return@mapNotNull null
+            if (uri.host != "it.finance.yahoo.com" || uri.scheme != "https" ||
+                uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443) ||
+                !(path.startsWith("/notizie/") || path.startsWith("/news/")) || !path.endsWith(".html")) return@mapNotNull null
+            val title = a.selectFirst("h2, h3, h4")?.text() ?: a.text()
+            if (title.length !in 25..250) return@mapNotNull null
+            val link = "https://it.finance.yahoo.com" + uri.rawPath
+            RssItem(title, link, null, null, null)
+        }.distinctBy { it.link }.take(18)
+        return ParsedFeed("Yahoo Finanza", items)
+    }
+
     /**
      * Fetches a feed. Plain http:// feeds are tried over https:// first (most hosts serve
      * both); only if that fails is the original http URL used.

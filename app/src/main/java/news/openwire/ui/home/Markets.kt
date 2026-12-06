@@ -56,6 +56,48 @@ import news.openwire.domain.market.MarketQuote
 import news.openwire.domain.market.Markets
 import news.openwire.ui.theme.Glass
 
+/** Finance is a dedicated topic dashboard; quote links always open Yahoo Finanza. */
+@Composable
+fun FinanceDashboard() {
+    val g = Glass
+    val context = LocalContext.current
+    val source = LocalMarkets.current
+    var quotes by remember { mutableStateOf<List<MarketQuote>?>(null) }
+    LaunchedEffect(source) {
+        if (source != null) while (isActive) {
+            quotes = source.quotes()
+            delay(60_000)
+        }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(tr(R.string.finance_title), style = sans(23.sp, FontWeight.SemiBold), color = g.textPrimary)
+        Text(tr(R.string.markets_disclaimer), style = sans(11.sp), color = g.textSecondary)
+        val list = quotes
+        if (list == null) Text(tr(R.string.markets_loading), color = g.textSecondary)
+        else if (list.isEmpty()) Text(tr(R.string.markets_unavailable), color = g.textSecondary)
+        else list.sortedBy { when (it.symbol) { "FTSEMIB.MI" -> 0; "^STOXX50E" -> 1; "^GSPC" -> 2; "^IXIC" -> 3; "BTC-EUR" -> 4; else -> 5 } }.forEach { q ->
+            Row(
+                Modifier.fillMaxWidth().clip(Corner(12.dp)).background(g.chipFill)
+                    .clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Markets.quotePage(q.symbol)))) }
+                    .padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(q.label, style = sans(13.sp, FontWeight.Medium), color = g.textPrimary, modifier = Modifier.weight(1f))
+                Sparkline(q, Modifier.width(54.dp).height(22.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(Markets.formatPrice(q), style = sans(13.sp, FontWeight.SemiBold), color = g.textPrimary)
+                    Text(Markets.formatChange(q), style = sans(11.sp), color = if (q.up) Up else Down)
+                }
+            }
+        }
+        androidx.compose.material3.OutlinedButton(
+            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://it.finance.yahoo.com/"))) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(tr(R.string.markets_open_yahoo)) }
+        Text(tr(R.string.finance_news), style = sans(19.sp, FontWeight.SemiBold), color = g.textPrimary)
+    }
+}
+
 /** Market quotes for the Business tab. */
 val LocalMarkets = staticCompositionLocalOf<MarketDataSource?> { null }
 

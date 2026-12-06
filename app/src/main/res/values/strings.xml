@@ -619,4 +619,8 @@
     <string name="briefing_language">Briefing language</string>
     <string name="briefing_language_auto">Automatic</string>
     <string name="briefing_language_hint">Automatic reads in Editrove’s language, or in Arabic when most stories are in Arabic. Stories in another language are read in their own voice.</string>
+    <string name="finance_entry">Finance · Yahoo Finance</string>
+    <string name="finance_back">Back to headlines</string>
+    <string name="finance_title">Financial markets</string>
+    <string name="finance_news">Financial news</string>
 </resources>

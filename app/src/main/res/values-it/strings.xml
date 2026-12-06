@@ -212,4 +212,8 @@
     <string name="fair_share">Quota: fino a %1$d notizie per aggiornamento</string>
     <string name="checking_feed">Verifica del feed…</string>
     <string name="verify_add">Verifica e aggiungi</string>
+    <string name="finance_entry">Finanza · Yahoo Finanza</string>
+    <string name="finance_back">Torna alle notizie</string>
+    <string name="finance_title">Mercati finanziari</string>
+    <string name="finance_news">Notizie finanziarie</string>
 </resources>

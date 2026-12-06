@@ -42,14 +42,20 @@ object Markets {
         Instrument("GC=F", "Gold"),
         Instrument("EURUSD=X", "EUR/USD"),
         Instrument("BTC-USD", "Bitcoin"),
+        Instrument("FTSEMIB.MI", "FTSE MIB"),
+        Instrument("^STOXX50E", "Euro Stoxx 50"),
+        Instrument("^GDAXI", "DAX"),
+        Instrument("BTC-EUR", "Bitcoin EUR"),
+        Instrument("ETH-EUR", "Ethereum EUR"),
+        Instrument("SUI-EUR", "Sui EUR"),
     )
 
-    const val YAHOO_MARKETS = "https://finance.yahoo.com/markets/"
+    const val YAHOO_MARKETS = "https://it.finance.yahoo.com/mercati/"
 
     fun chartUrl(symbol: String) =
         "https://query1.finance.yahoo.com/v8/finance/chart/" + java.net.URLEncoder.encode(symbol, "UTF-8") + "?range=1d&interval=5m"
 
-    fun quotePage(symbol: String) = "https://finance.yahoo.com/quote/" + java.net.URLEncoder.encode(symbol, "UTF-8") + "/"
+    fun quotePage(symbol: String) = "https://it.finance.yahoo.com/quote/" + java.net.URLEncoder.encode(symbol, "UTF-8") + "/"
 
     private val json = Json { ignoreUnknownKeys = true }
 
