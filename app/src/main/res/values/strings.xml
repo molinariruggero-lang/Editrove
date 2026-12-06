@@ -627,4 +627,12 @@
     <string name="upd_home_current">You have the latest published version.</string>
     <string name="upd_home_releases">Open releases</string>
     <string name="upd_invalid_package">This update has an invalid package, version or signing certificate.</string>
+    <string name="tab_finance">Finance</string>
+    <string name="finance_crypto_caps">Crypto · market cap, largest first</string>
+    <string name="finance_benchmarks">Major indices</string>
+    <string name="finance_other_markets">Currencies, commodities and other markets</string>
+    <string name="finance_all_markets">Show all markets</string>
+    <string name="finance_less_markets">Show fewer markets</string>
+    <string name="finance_caps_source">Quotes: Yahoo Finance. EUR crypto market caps: Yahoo or CoinGecko. Unknown caps last.</string>
+    <string name="finance_cap_unknown">Market cap unavailable</string>
 </resources>

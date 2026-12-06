@@ -21,6 +21,7 @@ data class MarketQuote(
     val currency: String?,
     /** Today's intraday closes (for the sparkline). */
     val series: List<Double>,
+    val marketCap: Double? = null,
 ) {
     val change: Double get() = price - previousClose
     val changePct: Double get() = if (previousClose == 0.0) 0.0 else change / previousClose * 100
@@ -48,7 +49,26 @@ object Markets {
         Instrument("BTC-EUR", "Bitcoin EUR"),
         Instrument("ETH-EUR", "Ethereum EUR"),
         Instrument("SUI-EUR", "Sui EUR"),
+        Instrument("SOL-EUR", "Solana EUR"),
+        Instrument("XRP-EUR", "XRP EUR"),
+        Instrument("BNB-EUR", "BNB EUR"),
     )
+
+    // All comparable crypto caps are in EUR. Indices, FX and futures are not company caps.
+    val CRYPTO_IDS = linkedMapOf("BTC-EUR" to "bitcoin", "ETH-EUR" to "ethereum", "SOL-EUR" to "solana",
+        "XRP-EUR" to "ripple", "BNB-EUR" to "binancecoin", "SUI-EUR" to "sui")
+    val BENCHMARKS = listOf("^GSPC", "^IXIC", "^DJI", "^STOXX50E", "^GDAXI", "FTSEMIB.MI", "^RUT")
+    fun rankedCrypto(quotes: List<MarketQuote>): List<MarketQuote> = quotes.filter { it.symbol in CRYPTO_IDS }
+        .sortedWith(compareByDescending<MarketQuote> { it.marketCap?.takeIf { cap -> cap.isFinite() && cap > 0 } ?: -1.0 }.thenBy { it.symbol })
+    fun parseCryptoCaps(body: String): Map<String, Double> = runCatching {
+        val ids = CRYPTO_IDS.entries.associate { it.value to it.key }
+        json.parseToJsonElement(body).jsonArray.mapNotNull { item ->
+            val o = item.jsonObject
+            val symbol = ids[o["id"]?.jsonPrimitive?.contentOrNull] ?: return@mapNotNull null
+            val cap = o["market_cap"]?.jsonPrimitive?.doubleOrNull?.takeIf { it.isFinite() && it > 0 } ?: return@mapNotNull null
+            symbol to cap
+        }.toMap()
+    }.getOrDefault(emptyMap())
 
     const val YAHOO_MARKETS = "https://it.finance.yahoo.com/mercati/"
 
@@ -75,6 +95,7 @@ object Markets {
             dayHigh = d(meta, "regularMarketDayHigh"), dayLow = d(meta, "regularMarketDayLow"),
             currency = meta["currency"]?.jsonPrimitive?.contentOrNull,
             series = closes,
+            marketCap = d(meta, "marketCap")?.takeIf { it.isFinite() && it > 0 },
         )
     }.getOrNull()
 

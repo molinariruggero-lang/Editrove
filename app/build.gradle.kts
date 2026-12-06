@@ -13,8 +13,8 @@ android {
         applicationId = "news.drlode"
         minSdk = 26
         targetSdk = 37
-        versionCode = 35
-        versionName = "1.0.0-alpha04"
+        versionCode = 36
+        versionName = "1.0.0-alpha05"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Editrove's built-in voices (sherpa-onnx) ship native code for ARM phones and tablets.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

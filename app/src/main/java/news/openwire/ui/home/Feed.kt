@@ -152,9 +152,9 @@ fun Article.badgeLabel(): String? {
 
 /** "SUNDAY • NOV 15" / Editrove masthead with the edition pill and settings on the right. */
 @Composable
-fun Masthead(edition: String, onEdition: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier, title: String = "Editrove", slogan: String? = null) {
+fun Masthead(edition: String, onEdition: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier, title: String = "Editrove", slogan: String? = null, updateAction: (@Composable () -> Unit)? = null) {
     val g = Glass
-    if (g.paper) { PaperMasthead(edition, onEdition, onSettings, modifier, title, slogan); return }
+    if (g.paper) { PaperMasthead(edition, onEdition, onSettings, modifier, title, slogan, updateAction); return }
     val date = remember {
         LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE • MMM d", Locale.getDefault())).uppercase()
     }
@@ -174,6 +174,10 @@ fun Masthead(edition: String, onEdition: () -> Unit, onSettings: () -> Unit, mod
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 Text(edition, style = sans(12.5.sp, FontWeight.Medium), color = g.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (updateAction != null) {
+                Spacer(Modifier.width(6.dp))
+                updateAction()
             }
             Spacer(Modifier.width(6.dp))
             Box(
@@ -216,7 +220,7 @@ fun Masthead(edition: String, onEdition: () -> Unit, onSettings: () -> Unit, mod
  * edition on the dateline strip.
  */
 @Composable
-private fun PaperMasthead(edition: String, onEdition: () -> Unit, onSettings: () -> Unit, modifier: Modifier, title: String, slogan: String?) {
+private fun PaperMasthead(edition: String, onEdition: () -> Unit, onSettings: () -> Unit, modifier: Modifier, title: String, slogan: String?, updateAction: (@Composable () -> Unit)?) {
     val g = Glass
     val today = remember {
         java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.FULL).format(LocalDate.now())
@@ -228,6 +232,7 @@ private fun PaperMasthead(edition: String, onEdition: () -> Unit, onSettings: ()
                 (if (slogan == null) edition else "Editrove").uppercase(), style = mono(10.sp, FontWeight.SemiBold, 0.16.em), color = g.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).then(if (slogan == null) Modifier.clickable(onClick = onEdition) else Modifier).padding(vertical = 8.dp),
             )
+            updateAction?.invoke()
             androidx.compose.material3.Icon(
                 androidx.compose.material.icons.Icons.Outlined.Settings, contentDescription = tr(R.string.settings), tint = g.textSecondary,
                 modifier = Modifier.clip(CircleShape).clickable(onClick = onSettings).padding(8.dp).size(19.dp),
@@ -560,7 +565,7 @@ fun LazyGridScope.feedItems(
                 HeadlineRow(article, false, selectedId == article.id, onOpen)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
                     Text(if (article.id in savedIds) "✓" else "+", color = Glass.accent,
-                        modifier = Modifier.clickable { onToggleSaved(article) }.padding(10.dp))
+                        modifier = Modifier.clickable { onToggleSaved(article) }.padding(horizontal = 8.dp, vertical = 2.dp))
                 }
             }
         }

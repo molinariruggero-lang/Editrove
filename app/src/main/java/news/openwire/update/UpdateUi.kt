@@ -129,12 +129,13 @@ fun HomeUpdateAction(manager: UpdateManager) {
     val context = LocalContext.current
     val state by manager.state.collectAsState()
     var open by remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.material3.IconButton(onClick = {
-        open = true
-        if (state is UpdateState.Idle || state is UpdateState.UpToDate || state is UpdateState.Failed) manager.check()
-    }) {
+    Box(Modifier.size(32.dp).clip(CircleShape).background(Glass.chipFill).border(1.dp, Glass.hairline, CircleShape)
+        .clickable {
+            open = true
+            if (state is UpdateState.Idle || state is UpdateState.UpToDate || state is UpdateState.Failed) manager.check()
+        }, contentAlignment = Alignment.Center) {
         Icon(Icons.Outlined.SystemUpdate, contentDescription = tr(R.string.upd_home),
-            tint = if (state is UpdateState.Available) Glass.accent else Glass.textPrimary)
+            tint = if (state is UpdateState.Available) Glass.accent else Glass.textPrimary, modifier = Modifier.size(17.dp))
     }
     if (!open) return
     val release = when (val s = state) {

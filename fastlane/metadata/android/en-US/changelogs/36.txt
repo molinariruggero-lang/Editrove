@@ -1,0 +1,5 @@
+Dr.Lode News Alpha 05
+• Finance is a dedicated bottom navigation tab replacing Opinion.
+• Aligned update icon in the home masthead.
+• Crypto markets ordered by actual EUR capitalization; indices and other instruments grouped separately.
+• Compact market overview and reduced spacing between news cards.

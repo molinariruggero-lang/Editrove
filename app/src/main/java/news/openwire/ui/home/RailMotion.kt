@@ -32,7 +32,7 @@ enum class RailGlyph(val millis: Int) {
     LIVE(460),
 
     /** The quote mark drops in and bounces. */
-    OPINION(620),
+    FINANCE(620),
 
     /** The bookmark ribbon drops into place and settles. */
     SAVED(560),
@@ -109,9 +109,9 @@ fun Modifier.railMotion(glyph: RailGlyph, key: Any?, playOnStart: Boolean = fals
                 scaleX = 1.3f - 0.3f * easeOut(p)
                 alpha = (p * 4f).coerceAtMost(1f)
             }
-            RailGlyph.OPINION -> {
-                translationY = -12.dp.toPx() * abs(cos(p * PI.toFloat() * 2.5f)) * fade * fade
-                rotationZ = -10f * fade * cos(p * PI.toFloat() * 2f)
+            RailGlyph.FINANCE -> {
+                val s = 1f + 0.18f * sin(p * PI.toFloat())
+                scaleX = s; scaleY = s
             }
             RailGlyph.SAVED -> {
                 transformOrigin = TransformOrigin(0.5f, 0f)

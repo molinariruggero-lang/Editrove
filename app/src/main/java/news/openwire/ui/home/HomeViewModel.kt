@@ -36,7 +36,7 @@ import news.openwire.domain.model.Topic
 import news.openwire.domain.model.UserSettings
 
 enum class NavTab(@androidx.annotation.StringRes private val res: Int) {
-    TODAY(R.string.tab_today), DISCOVER(R.string.tab_discover), AUDIO(R.string.tab_audio), LIVE(R.string.tab_live), OPINION(R.string.tab_opinion), SAVED(R.string.tab_saved);
+    TODAY(R.string.tab_today), DISCOVER(R.string.tab_discover), AUDIO(R.string.tab_audio), LIVE(R.string.tab_live), FINANCE(R.string.tab_finance), SAVED(R.string.tab_saved);
 
     val label: String get() = tr(res)
 }
@@ -127,6 +127,7 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     val currentTopic: Topic get() = topics.firstOrNull { it.id == _topicId.value } ?: topics.first()
+    val financeTopic: Topic get() = allTopicsFor(settings.value).first { it.id == "FINANCE" }
 
     private val _tab = MutableStateFlow(NavTab.TODAY)
     val tab: StateFlow<NavTab> = _tab.asStateFlow()
@@ -230,6 +231,7 @@ class HomeViewModel(
     }
 
     fun selectTopicId(id: String) {
+        if (id == "FINANCE") { selectTab(NavTab.FINANCE); return }
         val t = topics.firstOrNull { it.id == id } ?: return
         _topicId.value = t.id
         if (_tab.value != NavTab.AUDIO) _tab.value = NavTab.TODAY
@@ -243,8 +245,7 @@ class HomeViewModel(
             NavTab.DISCOVER -> topics.forEach { ensureFresh(it) }
             NavTab.TODAY, NavTab.AUDIO -> ensureFresh(currentTopic)
             NavTab.SAVED, NavTab.LIVE -> Unit
-            // Trending tabs there come from what every topic is covering.
-            NavTab.OPINION -> topics.forEach { ensureFresh(it) }
+            NavTab.FINANCE -> ensureFresh(financeTopic)
         }
     }
 
@@ -261,12 +262,14 @@ class HomeViewModel(
         }
         when (_tab.value) {
             NavTab.DISCOVER -> topics.forEach(::mark)
-            NavTab.SAVED, NavTab.LIVE, NavTab.OPINION -> Unit
+            NavTab.SAVED, NavTab.LIVE -> Unit
+            NavTab.FINANCE -> mark(financeTopic)
             else -> { mark(currentTopic); loadVideos(currentTopic.id, force = true) }
         }
         when (_tab.value) {
             NavTab.DISCOVER -> topics.forEach { load(it, force = true) }
-            NavTab.SAVED, NavTab.LIVE, NavTab.OPINION -> Unit
+            NavTab.SAVED, NavTab.LIVE -> Unit
+            NavTab.FINANCE -> load(financeTopic, force = true)
             else -> load(currentTopic, force = true)
         }
     }
@@ -419,7 +422,7 @@ class HomeViewModel(
 
     /** App came to the foreground: refresh what's on screen (and Discover's topics) in the background. */
     fun onForeground() {
-        ensureFresh(currentTopic)
+        if (_tab.value == NavTab.FINANCE) ensureFresh(financeTopic) else ensureFresh(currentTopic)
         if (_tab.value == NavTab.DISCOVER) topics.forEach { ensureFresh(it) }
     }
 

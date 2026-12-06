@@ -231,4 +231,12 @@
     <string name="upd_download_install">Scarica e installa %1$s</string>
     <string name="upd_debug">Questa build di prova non può installare versioni con una firma diversa. Installa una sola volta la versione firmata.</string>
     <string name="upd_failed">Impossibile installare l’aggiornamento.</string>
+    <string name="tab_finance">Finanza</string>
+    <string name="finance_crypto_caps">Criptovalute · per capitalizzazione decrescente</string>
+    <string name="finance_benchmarks">Principali indici</string>
+    <string name="finance_other_markets">Valute, materie prime e altri mercati</string>
+    <string name="finance_all_markets">Mostra tutti i mercati</string>
+    <string name="finance_less_markets">Mostra meno mercati</string>
+    <string name="finance_caps_source">Quotazioni: Yahoo Finanza. Capitalizzazioni crypto in EUR: Yahoo o CoinGecko. Dati mancanti in coda.</string>
+    <string name="finance_cap_unknown">Capitalizzazione non disponibile</string>
 </resources>

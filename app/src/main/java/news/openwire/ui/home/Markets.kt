@@ -63,6 +63,7 @@ fun FinanceDashboard() {
     val context = LocalContext.current
     val source = LocalMarkets.current
     var quotes by remember { mutableStateOf<List<MarketQuote>?>(null) }
+    var expanded by remember { mutableStateOf(false) }
     LaunchedEffect(source) {
         if (source != null) while (isActive) {
             quotes = source.quotes()
@@ -75,26 +76,53 @@ fun FinanceDashboard() {
         val list = quotes
         if (list == null) Text(tr(R.string.markets_loading), color = g.textSecondary)
         else if (list.isEmpty()) Text(tr(R.string.markets_unavailable), color = g.textSecondary)
-        else list.sortedBy { when (it.symbol) { "FTSEMIB.MI" -> 0; "^STOXX50E" -> 1; "^GSPC" -> 2; "^IXIC" -> 3; "BTC-EUR" -> 4; else -> 5 } }.forEach { q ->
-            Row(
-                Modifier.fillMaxWidth().clip(Corner(12.dp)).background(g.chipFill)
-                    .clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Markets.quotePage(q.symbol)))) }
-                    .padding(10.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(q.label, style = sans(13.sp, FontWeight.Medium), color = g.textPrimary, modifier = Modifier.weight(1f))
-                Sparkline(q, Modifier.width(54.dp).height(22.dp))
-                Spacer(Modifier.width(10.dp))
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(Markets.formatPrice(q), style = sans(13.sp, FontWeight.SemiBold), color = g.textPrimary)
-                    Text(Markets.formatChange(q), style = sans(11.sp), color = if (q.up) Up else Down)
-                }
+        else {
+            val benchmarks = list.filter { it.symbol in Markets.BENCHMARKS }.sortedBy { Markets.BENCHMARKS.indexOf(it.symbol) }
+            val crypto = Markets.rankedCrypto(list)
+            val others = list.filter { it.symbol !in Markets.BENCHMARKS && it.symbol !in Markets.CRYPTO_IDS && it.symbol != "BTC-USD" }
+            Text(tr(R.string.finance_crypto_caps), style = sans(15.sp, FontWeight.SemiBold), color = g.textPrimary)
+            if (crypto.isEmpty()) Text(tr(R.string.markets_unavailable), color = g.textSecondary)
+            crypto.take(if (expanded) crypto.size else 3).forEach { FinanceQuoteRow(it) }
+            Text(tr(R.string.finance_benchmarks), style = sans(15.sp, FontWeight.SemiBold), color = g.textPrimary)
+            benchmarks.take(if (expanded) benchmarks.size else 3).forEach { FinanceQuoteRow(it) }
+            if (expanded && others.isNotEmpty()) {
+                Text(tr(R.string.finance_other_markets), style = sans(15.sp, FontWeight.SemiBold), color = g.textPrimary)
+                others.forEach { FinanceQuoteRow(it) }
+            }
+            androidx.compose.material3.TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                Text(tr(if (expanded) R.string.finance_less_markets else R.string.finance_all_markets))
             }
         }
-        androidx.compose.material3.OutlinedButton(
-            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://it.finance.yahoo.com/"))) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(tr(R.string.markets_open_yahoo)) }
+        Text(tr(R.string.finance_caps_source), style = sans(10.sp), color = g.textSecondary)
         Text(tr(R.string.finance_news), style = sans(19.sp, FontWeight.SemiBold), color = g.textPrimary)
+    }
+}
+
+@Composable
+private fun FinanceQuoteRow(q: MarketQuote) {
+    val g = Glass
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().clip(Corner(12.dp)).background(g.chipFill)
+        .clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Markets.quotePage(q.symbol)))) }
+        .padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(q.label, style = sans(13.sp, FontWeight.Medium), color = g.textPrimary)
+            if (q.symbol in Markets.CRYPTO_IDS) {
+                val cap = q.marketCap
+                val value = if (cap == null) tr(R.string.finance_cap_unknown) else {
+                    val scale = if (cap >= 1e12) 1e12 else if (cap >= 1e9) 1e9 else 1e6
+                    val unit = if (scale == 1e12) "T" else if (scale == 1e9) "B" else "M"
+                    String.format(java.util.Locale.getDefault(), "€ %.2f %s", cap / scale, unit)
+                }
+                Text(value, style = sans(10.sp), color = g.textSecondary)
+            }
+        }
+        Sparkline(q, Modifier.width(54.dp).height(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(Markets.formatPrice(q), style = sans(13.sp, FontWeight.SemiBold), color = g.textPrimary)
+            Text(Markets.formatChange(q), style = sans(11.sp), color = if (q.up) Up else Down)
+        }
     }
 }
 

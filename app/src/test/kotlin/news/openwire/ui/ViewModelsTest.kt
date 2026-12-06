@@ -118,6 +118,19 @@ class ViewModelsTest {
         assertEquals(SortMode.OLDEST, settings.settings.value.sortMode)
     }
 
+    @Test fun financeHasIndependentFeedAndRefresh() {
+        val repo = FakeRepo()
+        val vm = home(repo)
+        vm.selectTab(NavTab.FINANCE)
+        assertEquals("TOP", vm.currentTopic.id)
+        assertTrue(vm.feeds.value["FINANCE"] is FeedResult.Success)
+        vm.refresh()
+        assertTrue(repo.requests.any { it.first.id == "FINANCE" && it.second })
+        vm.selectTab(NavTab.TODAY)
+        assertEquals("TOP", vm.currentTopic.id)
+        assertEquals(listOf("TODAY", "DISCOVER", "AUDIO", "LIVE", "FINANCE", "SAVED"), NavTab.entries.map { it.name })
+    }
+
     @Test fun discoverLoadsEveryTopic() {
         val repo = FakeRepo()
         val vm = home(repo)

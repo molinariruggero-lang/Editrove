@@ -79,7 +79,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.LiveTv
-import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Newspaper
@@ -145,7 +145,7 @@ private val NavTab.icon: ImageVector
         NavTab.DISCOVER -> Icons.Outlined.Search
         NavTab.AUDIO -> Icons.AutoMirrored.Outlined.VolumeUp
         NavTab.LIVE -> Icons.Outlined.LiveTv
-        NavTab.OPINION -> Icons.Outlined.FormatQuote
+        NavTab.FINANCE -> Icons.Outlined.TrendingUp
         NavTab.SAVED -> Icons.Outlined.BookmarkBorder
     }
 
@@ -156,7 +156,7 @@ private val NavTab.glyph: RailGlyph
         NavTab.DISCOVER -> RailGlyph.DISCOVER
         NavTab.AUDIO -> RailGlyph.AUDIO
         NavTab.LIVE -> RailGlyph.LIVE
-        NavTab.OPINION -> RailGlyph.OPINION
+        NavTab.FINANCE -> RailGlyph.FINANCE
         NavTab.SAVED -> RailGlyph.SAVED
     }
 
@@ -631,7 +631,7 @@ private fun categoryLabel(vm: HomeViewModel, tab: NavTab, topicIndex: Int): Stri
     NavTab.DISCOVER -> tr(R.string.tab_discover)
     NavTab.SAVED -> tr(R.string.tab_saved)
     NavTab.LIVE -> tr(R.string.tab_live)
-    NavTab.OPINION -> tr(R.string.tab_opinion)
+    NavTab.FINANCE -> tr(R.string.tab_finance)
 }
 
 @Composable
@@ -719,7 +719,7 @@ private fun TabFeed(
     val saved by vm.saved.collectAsState()
     val query by vm.query.collectAsState()
     val topicsList by vm.topicsState.collectAsState()
-    val topic = topicsList.getOrElse(topicIndex) { topicsList.first() }
+    val homeTopic = topicsList.getOrElse(topicIndex) { topicsList.first() }
     val userSettings by vm.settings.collectAsState()
     val archive by vm.archive.collectAsState()
     val refreshingIds by vm.refreshing.collectAsState()
@@ -742,10 +742,11 @@ private fun TabFeed(
         key = { NavTab.entries[it].name },
     ) { page ->
         val t = NavTab.entries[page]
+        val topic = if (t == NavTab.FINANCE) vm.financeTopic else homeTopic
         val visible: List<Article> = when (t) {
-            NavTab.TODAY, NavTab.AUDIO -> (feeds[topic.id] as? FeedResult.Success)?.articles.orEmpty()
+            NavTab.TODAY, NavTab.AUDIO, NavTab.FINANCE -> (feeds[topic.id] as? FeedResult.Success)?.articles.orEmpty()
             NavTab.SAVED -> saved
-            NavTab.LIVE, NavTab.OPINION -> emptyList()
+            NavTab.LIVE -> emptyList()
             NavTab.DISCOVER -> {
                 // Only the topics you show, from the sources you keep: stories under two days old,
                 // no deals or sponsored pieces (feeds from hidden topics or an earlier edition are left out).
@@ -788,36 +789,11 @@ private fun TabFeed(
             )
             return@HorizontalPager
         }
-        if (t == NavTab.OPINION) {
-            val app = LocalContext.current.applicationContext as OpenWireApp
-            val headlines = remember(feeds) { feeds.values.flatMap { (it as? FeedResult.Success)?.articles.orEmpty() } }
-            news.openwire.opinion.OpinionScreen(
-                // Just under the top glass fade (the page has its own masthead).
-                padding = PaddingValues(
-                    start = padding.calculateStartPadding(androidx.compose.ui.unit.LayoutDirection.Ltr), end = padding.calculateEndPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 24.dp, bottom = padding.calculateBottomPadding(),
-                ),
-                source = app.container.opinion, muted = userSettings.opinionMuted,
-                appLanguage = news.openwire.domain.engine.Languages.effective(userSettings.language),
-                news = headlines,
-                followedAuthors = userSettings.followedAuthors, followedAccounts = userSettings.followedAccounts, tabs = userSettings.opinionTabs,
-                actions = remember(vm) {
-                    news.openwire.opinion.OpinionActions(
-                        openArticle = onOpen,
-                        openLink = { vm.openLink(it) },
-                        toggleAuthor = vm::toggleFollowAuthor, toggleAccount = vm::toggleFollowAccount,
-                        addTab = vm::addOpinionTab, removeTab = vm::removeOpinionTab, toggleMute = vm::toggleOpinionMute,
-                    )
-                },
-            )
-            return@HorizontalPager
-        }
-
         // Only a refresh the reader started opens the pull band (automatic updates stay out of the way).
         val userRefreshingIds by vm.userRefreshing.collectAsState()
         val isRefreshing = when (t) {
             NavTab.DISCOVER -> userRefreshingIds.isNotEmpty()
-            NavTab.SAVED, NavTab.LIVE, NavTab.OPINION -> false
+            NavTab.SAVED, NavTab.LIVE -> false
             else -> topic.id in userRefreshingIds
         }
         RuleRefreshBox(
@@ -847,17 +823,15 @@ private fun TabFeed(
                     NavTab.DISCOVER -> tr(R.string.page_discover) to tr(R.string.slogan_discover)
                     NavTab.AUDIO -> tr(R.string.page_audio) to tr(R.string.slogan_audio)
                     NavTab.SAVED -> tr(R.string.page_saved) to tr(R.string.slogan_saved)
+                    NavTab.FINANCE -> tr(R.string.tab_finance) to null
                     else -> "Dr.Lode News" to null
                 }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        Masthead(userSettings.edition.city, onEdition = { vm.openSettings() }, onSettings = { vm.openSettings() }, title = title, slogan = slogan)
-                    }
-                    if (t == NavTab.TODAY && news.openwire.BuildConfig.SELF_UPDATE) {
-                        val app = LocalContext.current.applicationContext as OpenWireApp
-                        news.openwire.update.HomeUpdateAction(app.container.updateManager)
-                    }
-                }
+                Masthead(userSettings.edition.city, onEdition = { vm.openSettings() }, onSettings = { vm.openSettings() }, title = title, slogan = slogan,
+                    updateAction = if (t == NavTab.TODAY && news.openwire.BuildConfig.SELF_UPDATE) {
+                        { val app = LocalContext.current.applicationContext as OpenWireApp
+                          news.openwire.update.HomeUpdateAction(app.container.updateManager) }
+                    } else null)
+
             }
             // The live bar: the latest from every topic shown, live coverage and breaking stories first
             // (an all-Arabic tab gets its own Arabic bar, drifting right).
@@ -879,21 +853,12 @@ private fun TabFeed(
                 forYou = if (t == NavTab.TODAY) forYouMap[topic.id].orEmpty() else emptyList(),
             )
             when (t) {
-                NavTab.TODAY, NavTab.AUDIO -> {
-                    if (t == NavTab.TODAY && topicsList.any { it.id == "FINANCE" }) {
-                        fullRow("finance-entry") {
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { vm.selectTopicId(if (topic.id == "FINANCE") "TOP" else "FINANCE") },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(tr(if (topic.id == "FINANCE") R.string.finance_back else R.string.finance_entry))
-                            }
-                        }
-                    }
-                    if (t == NavTab.TODAY && topic.id == "FINANCE") {
+                NavTab.TODAY, NavTab.AUDIO, NavTab.FINANCE -> {
+                    if (t == NavTab.FINANCE) {
                         fullRow("finance-dashboard") { FinanceDashboard() }
                     } else {
-                        fullRow("pills") { CategoryPills(topicsList, topicIndex, onSelect = { vm.selectTopic(it) }) }
+                        val categories = topicsList.filter { it.id != "FINANCE" }.ifEmpty { topicsList }
+                        fullRow("pills") { CategoryPills(categories, categories.indexOfFirst { it.id == topic.id }.coerceAtLeast(0), onSelect = { i -> categories.getOrNull(i)?.let { vm.selectTopicId(it.id) } }) }
                     }
                     when (val r = feeds[topic.id]) {
                         is FeedResult.Success -> {
@@ -909,7 +874,7 @@ private fun TabFeed(
                             }
                             val ordered = news.openwire.domain.engine.FeedOrdering.apply(r.articles, userSettings.sortMode)
                             if (t == NavTab.AUDIO) fullRow("briefing-${topic.id}") { HeadlineBriefingCard(topic.label, ordered, userSettings.briefing, topicId = topic.id, onSettings = { vm.openSettingsAt("briefing") }, fresh = { force -> vm.freshStories(topic, force) }) }
-                            feed(ordered, topic.label, ticker = t == NavTab.TODAY, title = if (t == NavTab.AUDIO) tr(R.string.feed_listen_next) else tr(R.string.feed_bento))
+                            feed(ordered, topic.label, ticker = t == NavTab.TODAY || t == NavTab.FINANCE, title = if (t == NavTab.AUDIO) tr(R.string.feed_listen_next) else if (t == NavTab.FINANCE) tr(R.string.finance_news) else tr(R.string.feed_bento))
                         }
                         is FeedResult.Error -> fullRow("err-${topic.id}") {
                             MessageCard(tr(R.string.msg_unable_load, topic.label), r.message, tr(R.string.action_try_again)) { vm.retry(topic) }
@@ -944,7 +909,7 @@ private fun TabFeed(
                         feed(visible, tr(R.string.tab_saved), ticker = false, title = tr(R.string.feed_saved_stories))
                     }
                 }
-                NavTab.LIVE, NavTab.OPINION -> Unit // drawn by their own screens above
+                NavTab.LIVE -> Unit // drawn by its own screen above
             }
         }
         }

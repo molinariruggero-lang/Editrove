@@ -21,6 +21,14 @@ class MarketsTest {
         assertEquals(3, q.series.size)
     }
 
+    @Test fun cryptoRankingUsesActualCapitalizationAndPutsUnknownLast() {
+        val base = Markets.parse(body, Markets.WATCH.first())!!
+        val caps = Markets.parseCryptoCaps("""[{"id":"ethereum","market_cap":20},{"id":"bitcoin","market_cap":90},{"id":"sui","market_cap":null},{"id":"ripple","market_cap":30}]""")
+        val quotes = listOf("SUI-EUR", "ETH-EUR", "XRP-EUR", "BTC-EUR").map { base.copy(symbol = it, marketCap = caps[it]) } + base
+        assertEquals(listOf("BTC-EUR", "XRP-EUR", "ETH-EUR", "SUI-EUR"), Markets.rankedCrypto(quotes).map { it.symbol })
+        assertTrue(Markets.parseCryptoCaps("<html>").isEmpty())
+    }
+
     @Test fun badBodiesGiveNull() {
         assertNull(Markets.parse("""{"chart":{"result":null,"error":{"code":"Not Found"}}}""", Markets.WATCH.first()))
         assertNull(Markets.parse("<html>", Markets.WATCH.first()))
