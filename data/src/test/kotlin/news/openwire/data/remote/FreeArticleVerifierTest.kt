@@ -12,6 +12,16 @@ class FreeArticleVerifierTest {
         <body><article>$paragraphs</article>$extra</body></html>
     """.trimIndent()
 
+    @Test fun publicRaiBodyCanSupplyMissingOptionalFlagButNotOverrideDenial() {
+        val rai = "https://www.rainews.it/articoli/2026/12/notizia.html"
+        val missing = page("true").replace(",\"isAccessibleForFree\":true", "")
+        assertTrue(FreeArticleVerifier.acceptsHtml(rai, rai, missing))
+        assertFalse(FreeArticleVerifier.acceptsHtml(url, url, missing))
+        assertFalse(FreeArticleVerifier.acceptsHtml(rai, rai, page("false")))
+        assertFalse(FreeArticleVerifier.acceptsHtml(rai, rai, missing.replace("<article>", "<article hidden>")))
+        assertFalse(FreeArticleVerifier.acceptsHtml(rai, rai, missing + "<div>Solo per abbonati</div>"))
+    }
+
     @Test fun positiveEvidenceAndBodyRequired() {
         assertTrue(FreeArticleVerifier.acceptsHtml(url, url, page("true")))
         assertFalse(FreeArticleVerifier.acceptsHtml(url, url, page("false")))

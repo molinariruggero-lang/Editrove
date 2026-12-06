@@ -18,7 +18,7 @@
     <string name="tab_saved">Salvati</string>
     <string name="action_try_again">Riprova</string>
     <string name="msg_no_stories">Nessuna notizia al momento</string>
-    <string name="msg_no_stories_body">Non ci sono nuove notizie. Riprova più tardi.</string>
+    <string name="msg_no_stories_body">Nessun articolo gratuito verificato. Controlla la connessione e premi Aggiorna.</string>
     <string name="action_refresh">Aggiorna</string>
     <string name="action_open">Apri</string>
     <string name="msg_no_saved">Nessuna notizia salvata</string>

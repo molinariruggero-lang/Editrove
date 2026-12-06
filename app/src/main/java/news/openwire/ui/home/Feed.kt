@@ -198,7 +198,7 @@ fun Masthead(edition: String, onEdition: () -> Unit, onSettings: () -> Unit, mod
             BrandLogo(Modifier.padding(top = 8.dp).height(if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) 66.dp else 58.dp))
         } else Text(
             title,
-            style = if (title == WORDMARK) wordmark(style, 700 + ink * 20) else style,
+            style = if (title == "Dr.Lode News") sans(26.sp, FontWeight.SemiBold) else if (title == WORDMARK) wordmark(style, 700 + ink * 20) else style,
             color = g.textPrimary,
             maxLines = 1,
             softWrap = false,
@@ -553,6 +553,19 @@ fun LazyGridScope.feedItems(
     forYou: List<Article> = emptyList(),
 ) {
     if (articles.isEmpty()) return
+    // Phone home: an uninterrupted, scan-friendly list rather than a slideshow and bento.
+    if (compact && !magazine && showTicker) {
+        itemsIndexed(articles, key = { _, a -> a.id }, span = { _, _ -> GridItemSpan(maxLineSpan) }) { _, article ->
+            Column(Modifier.fillMaxWidth()) {
+                HeadlineRow(article, false, selectedId == article.id, onOpen)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.End) {
+                    Text(if (article.id in savedIds) "✓" else "+", color = Glass.accent,
+                        modifier = Modifier.clickable { onToggleSaved(article) }.padding(10.dp))
+                }
+            }
+        }
+        return
+    }
     // New since the last refresh: under a divider at the top, each with the rose "new" dot.
     val fresh = if (newIds.isEmpty()) emptyList() else articles.filter { it.id in newIds }
     if (fresh.isNotEmpty()) {
@@ -1145,14 +1158,14 @@ fun HeadlineRow(article: Article, locked: Boolean, selected: Boolean, onOpen: (A
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    article.title, style = serif(15.5f.sp, lineHeight = 19.sp),
+                    article.title, style = sans(17.sp, FontWeight.Medium).copy(lineHeight = 22.sp),
                     color = if (selected) g.accentSoft else g.textPrimary,
                     maxLines = 4, overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(NewsProcessor.formatRelativeTime(article.publishedAt), style = mono(9.sp, tracking = 0.sp), color = g.textPrimary.copy(alpha = 0.55f), maxLines = 1)
             }
-            Box(Modifier.size(64.dp).clip(Corner(InnerRadius))) {
+            Box(Modifier.size(88.dp).clip(Corner(InnerRadius))) {
                 ArticleImage(article, Modifier.fillMaxSize().sharedArticleImage(article.id, article.imageUrl != null, InnerRadius), logoSize = 26.dp, grayscale = locked)
             }
         }

@@ -669,7 +669,8 @@ private fun CompactLayout(
             TabFeed(
                 pager = pager, vm = vm, tab = tab, compact = true, stateFor = stateFor, ui = ui,
                 onOpen = { vm.openArticle(it) },
-                bottomPadding = if (showPlayer) 200.dp else 128.dp,
+                bottomPadding = if (showPlayer) 200.dp else 104.dp,
+                columns = 1, horizontalPadding = 12.dp,
             )
         }
         StatusBarGlass(haze, Modifier.align(Alignment.TopCenter))

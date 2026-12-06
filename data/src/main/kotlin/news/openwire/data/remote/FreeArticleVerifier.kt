@@ -91,13 +91,21 @@ class FreeArticleVerifier {
             }
             // Ambiguous pages and missing positive publisher evidence fail closed.
             val article = articles.singleOrNull() ?: return false
-            val explicitlyFree = text(article["isAccessibleForFree"])?.equals("true", true) == true
+            val declared = text(article["isAccessibleForFree"])
             val paywallPart = article["hasPart"]?.let { part -> nodes(part).any { text(it["isAccessibleForFree"])?.equals("false", true) == true } } ?: false
-            if (paywallPart) return false
+            if (paywallPart || declared?.equals("false", true) == true) return false
             val body = doc.select("article p, main p, [itemprop=articleBody] p")
+                .filterNot { it.parents().any { p -> p.hasAttr("hidden") || p.attr("aria-hidden") == "true" || p.attr("style").replace(" ", "").contains("display:none", true) } }
                 .map { it.text() }.filter { it.length >= 40 }.distinct().joinToString(" ")
             if (body.length < 350) return false
-            return FreeNewsPolicy.verified(original, final, 200, explicitlyFree, body, html)
+            // RaiNews publicly identifies its service as free. For its own article pages only,
+            // a substantial visible publisher body can be positive evidence when schema omits
+            // the optional flag. Explicit denial always wins; other publishers remain strict.
+            val uri = runCatching { java.net.URI(final) }.getOrNull()
+            val publicRai = declared == null && uri?.host?.lowercase() in setOf("www.rainews.it", "rainews.it") &&
+                uri?.path?.contains("/articoli/") == true && body.length >= 500
+            val evidence = declared?.equals("true", true) == true || publicRai
+            return FreeNewsPolicy.verified(original, final, 200, evidence, body, html)
         }
     }
 }

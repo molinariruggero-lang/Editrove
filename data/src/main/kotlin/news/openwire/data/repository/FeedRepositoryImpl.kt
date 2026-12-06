@@ -223,12 +223,30 @@ class FeedRepositoryImpl(
 
     private data class Fetched(val source: FeedSource, val articles: List<Article>?, val error: String?)
 
+    private fun italianFeeds(topicId: String): List<FeedSource> {
+        fun source(id: String, name: String, url: String, domain: String) =
+            FeedSource(id, name, url, domain, topics = listOf(topicId), maxArticles = 12)
+        return when (topicId) {
+            "TOP", "LATEST", "US" -> listOf(
+                source("rai_all", "RaiNews", "https://www.rainews.it/rss/tutti", "rainews.it"),
+                source("tgcom_home", "TGcom24", "https://www.tgcom24.mediaset.it/rss/homepage.xml", "tgcom24.mediaset.it"),
+                source("sky_latest", "Sky TG24", "https://tg24.sky.it/rss/tg24_flipboard.ultimenews.xml", "tg24.sky.it"),
+            )
+            "INTERNATIONAL" -> listOf(source("rai_world", "RaiNews", "https://www.rainews.it/rss/esteri", "rainews.it"))
+            "SPORTS" -> listOf(source("rai_sports", "RaiNews", "https://www.rainews.it/rss/sport", "rainews.it"))
+            else -> emptyList()
+        }
+    }
+
     private suspend fun FlowCollector<FeedResult>.observeLive(topic: Topic, s: UserSettings) {
         emit(FeedResult.Loading)
         val cached = cached(topic.id)
         if (cached.isNotEmpty()) emit(FeedResult.Success(cached, fromCache = true, updatedAt = feedState?.lastUpdated(topic.id) ?: 0L, refreshing = true))
 
-        val primaryUrl = topic.liveUrl?.takeIf { "google_news" !in s.disabledSources || !it.contains("news.google.com") }
+        // Direct Italian RSS avoids opaque Google wrappers on the front page.
+        val italianDirect = verifyFreeArticle != null && news.openwire.domain.engine.Languages.feedLanguage(topic.liveUrl) == "it"
+        val defaults = if (italianDirect) italianFeeds(topic.id).filter { SourceLibrary.isEnabled(it, s.disabledSources) && SourceLibrary.sourceKey(it) !in s.removedSources } else emptyList()
+        val primaryUrl = topic.liveUrl?.takeIf { defaults.isEmpty() && ("google_news" !in s.disabledSources || !it.contains("news.google.com")) }
         // A topic read in another language (Arabic, French…) keeps to that language: the built-in
         // catalog and the published snapshot are English, so only the reader's own sources join it.
         val feedLang = news.openwire.domain.engine.Languages.feedLanguage(topic.liveUrl)
@@ -236,6 +254,7 @@ class FeedRepositoryImpl(
         val feeds = SourceLibrary.feedsForTopic(topic, catalog(), s.customFeeds, s.disabledSources, s.sourceTopics).filter { !foreign || it.isCustom }
         val configs = buildList {
             if (primaryUrl != null) add(SourceLibrary.GOOGLE_NEWS.copy(url = primaryUrl, name = if (primaryUrl.contains("news.google.com")) "Google News" else topic.label))
+            addAll(defaults)
             addAll(feeds)
         }.distinctBy { it.url }
         // A built-in topic whose sources were edited still leads with its published front page,
