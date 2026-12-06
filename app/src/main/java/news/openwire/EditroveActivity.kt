@@ -264,9 +264,12 @@ class EditroveActivity : ComponentActivity() {
             Intent.ACTION_PROCESS_TEXT -> vm.openLink(intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString())
             Intent.ACTION_VIEW -> intent.dataString?.let { vm.openLink(it) }
             else -> {
-                intent.getStringExtra(EXTRA_TAB)?.let { t -> news.openwire.ui.home.NavTab.entries.firstOrNull { it.name == t }?.let(vm::selectTab) }
-                // Opinion alerts open the Analysis & Opinion page; topic alerts their topic.
-                intent.getStringExtra(EXTRA_TOPIC)?.let { if (it == "OPINION") vm.selectTab(news.openwire.ui.home.NavTab.OPINION) else vm.selectTopicId(it) }
+                intent.getStringExtra(EXTRA_TAB)?.let { t ->
+                    if (t == "OPINION") vm.selectTab(news.openwire.ui.home.NavTab.TODAY)
+                    else news.openwire.ui.home.NavTab.entries.firstOrNull { it.name == t }?.let(vm::selectTab)
+                }
+                // Legacy Opinion notifications return to the news home; Finance and other topics open normally.
+                intent.getStringExtra(EXTRA_TOPIC)?.let { if (it == "OPINION") vm.selectTab(news.openwire.ui.home.NavTab.TODAY) else vm.selectTopicId(it) }
                 // Deep links into Settings (also used for the user guide's screenshots).
                 intent.getStringExtra(EXTRA_SETTINGS)?.let { page ->
                     intent.getStringExtra(EXTRA_QUERY)?.let { vm.setSettingsQuery(it) }
