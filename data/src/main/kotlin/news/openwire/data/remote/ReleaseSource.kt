@@ -42,7 +42,11 @@ class ReleaseSource(
             if (!r.isSuccessful) throw IOException(if (r.code == 403) "GitHub rate limit — try again later." else "HTTP ${r.code}")
             json.decodeFromString<List<Release>>(r.body?.string().orEmpty()).filter { !it.draft }.mapNotNull { rel ->
                 val version = AppVersion.parse(rel.tag_name) ?: return@mapNotNull null
-                val apk = rel.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) } ?: return@mapNotNull null
+                val apk = rel.assets.firstOrNull {
+                    it.name.startsWith("DrLode-News-") && it.name.endsWith(".apk") &&
+                        it.browser_download_url.startsWith("https://github.com/$repo/releases/download/") &&
+                        it.digest?.matches(Regex("sha256:[0-9a-fA-F]{64}")) == true && it.size > 0
+                } ?: return@mapNotNull null
                 ReleaseInfo(
                     version = version, tag = rel.tag_name, title = rel.name ?: rel.tag_name, notes = rel.body.orEmpty(),
                     apkUrl = apk.browser_download_url, apkSize = apk.size,
@@ -55,6 +59,8 @@ class ReleaseSource(
 
     /** Downloads to [dest], reporting progress 0..1, and verifies the published SHA-256. */
     suspend fun download(release: ReleaseInfo, dest: File, onProgress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
+        require(release.sha256?.matches(Regex("[0-9a-f]{64}")) == true) { "Missing SHA-256 checksum" }
+        require(release.apkUrl.startsWith("https://github.com/$repo/releases/download/")) { "Invalid release URL" }
         dest.parentFile?.mkdirs()
         val req = Request.Builder().url(release.apkUrl).header("User-Agent", "Editrove-updater").build()
         val digest = MessageDigest.getInstance("SHA-256")
@@ -78,7 +84,7 @@ class ReleaseSource(
             }
         }
         val hash = digest.digest().joinToString("") { "%02x".format(it) }
-        if (release.sha256 != null && hash != release.sha256) {
+        if (hash != release.sha256 || dest.length() != release.apkSize) {
             dest.delete()
             throw IOException("The download didn't match the published checksum and was discarded.")
         }

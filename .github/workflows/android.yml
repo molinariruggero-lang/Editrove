@@ -42,3 +42,61 @@ jobs:
         with:
           name: reports
           path: '**/build/reports/'
+
+  publish:
+    needs: build
+    if: github.repository == 'molinariruggero-lang/Editrove' && github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check signing configuration
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.DRLODE_SIGNING_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.DRLODE_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Release signing is not configured; no update will be published."
+            exit 0
+          fi
+          mkdir -p signing
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/drlode.p12"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=drlode\nkeyPassword=%s\n' "$RUNNER_TEMP/drlode.p12" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > signing/keystore.properties
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Build signed update
+        if: steps.signing.outputs.ready == 'true'
+        run: ./gradlew assembleRelease -Popenwire.selfUpdate=true --stacktrace
+      - name: Publish immutable release
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.]+)?$ ]]
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; not overwriting."
+            exit 0
+          fi
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify "$apk"
+          cp "$apk" "DrLode-News-$version.apk"
+          sha256sum "DrLode-News-$version.apk" > "DrLode-News-$version.apk.sha256"
+          args=()
+          [[ "$version" == *-* ]] && args+=(--prerelease)
+          gh release create "$tag" "DrLode-News-$version.apk" "DrLode-News-$version.apk.sha256" --target "$GITHUB_SHA" --title "Dr.Lode News $version" --generate-notes "${args[@]}"
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/drlode.p12" signing/keystore.properties

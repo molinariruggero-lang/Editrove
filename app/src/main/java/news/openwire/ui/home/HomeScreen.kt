@@ -849,7 +849,15 @@ private fun TabFeed(
                     NavTab.SAVED -> tr(R.string.page_saved) to tr(R.string.slogan_saved)
                     else -> "Dr.Lode News" to null
                 }
-                Masthead(userSettings.edition.city, onEdition = { vm.openSettings() }, onSettings = { vm.openSettings() }, title = title, slogan = slogan)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        Masthead(userSettings.edition.city, onEdition = { vm.openSettings() }, onSettings = { vm.openSettings() }, title = title, slogan = slogan)
+                    }
+                    if (t == NavTab.TODAY && news.openwire.BuildConfig.SELF_UPDATE) {
+                        val app = LocalContext.current.applicationContext as OpenWireApp
+                        news.openwire.update.HomeUpdateAction(app.container.updateManager)
+                    }
+                }
             }
             // The live bar: the latest from every topic shown, live coverage and breaking stories first
             // (an all-Arabic tab gets its own Arabic bar, drifting right).

@@ -623,4 +623,8 @@
     <string name="finance_back">Back to headlines</string>
     <string name="finance_title">Financial markets</string>
     <string name="finance_news">Financial news</string>
+    <string name="upd_home">Update app</string>
+    <string name="upd_home_current">You have the latest published version.</string>
+    <string name="upd_home_releases">Open releases</string>
+    <string name="upd_invalid_package">This update has an invalid package, version or signing certificate.</string>
 </resources>

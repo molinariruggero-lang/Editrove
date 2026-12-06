@@ -216,4 +216,19 @@
     <string name="finance_back">Torna alle notizie</string>
     <string name="finance_title">Mercati finanziari</string>
     <string name="finance_news">Notizie finanziarie</string>
+    <string name="upd_home">Aggiorna app</string>
+    <string name="upd_home_current">Hai già l’ultima versione pubblicata.</string>
+    <string name="upd_home_releases">Apri le versioni pubblicate</string>
+    <string name="upd_invalid_package">Aggiornamento rifiutato: pacchetto, versione o firma non validi.</string>
+    <string name="upd_check">Cerca aggiornamenti</string>
+    <string name="upd_checking">Ricerca aggiornamenti…</string>
+    <string name="upd_not_checked">Nessun controllo effettuato</string>
+    <string name="upd_version_available">È disponibile la versione %1$s</string>
+    <string name="upd_downloading_pct">Download %1$s · %2$d%%</string>
+    <string name="upd_installing_v">Installazione %1$s…</string>
+    <string name="upd_needs_permission">Consenti a Dr.Lode News di installare gli aggiornamenti</string>
+    <string name="upd_allow">Consenti installazione</string>
+    <string name="upd_download_install">Scarica e installa %1$s</string>
+    <string name="upd_debug">Questa build di prova non può installare versioni con una firma diversa. Installa una sola volta la versione firmata.</string>
+    <string name="upd_failed">Impossibile installare l’aggiornamento.</string>
 </resources>

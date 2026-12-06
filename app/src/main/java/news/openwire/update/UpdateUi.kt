@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,6 +123,78 @@ fun UpdateBanner(manager: UpdateManager, onOpen: () -> Unit, modifier: Modifier 
     }
 }
 
+/** Home shortcut: check, inspect and install without entering Settings. */
+@Composable
+fun HomeUpdateAction(manager: UpdateManager) {
+    val context = LocalContext.current
+    val state by manager.state.collectAsState()
+    var open by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.material3.IconButton(onClick = {
+        open = true
+        if (state is UpdateState.Idle || state is UpdateState.UpToDate || state is UpdateState.Failed) manager.check()
+    }) {
+        Icon(Icons.Outlined.SystemUpdate, contentDescription = tr(R.string.upd_home),
+            tint = if (state is UpdateState.Available) Glass.accent else Glass.textPrimary)
+    }
+    if (!open) return
+    val release = when (val s = state) {
+        is UpdateState.Available -> s.release
+        is UpdateState.NeedsPermission -> s.release
+        is UpdateState.Failed -> s.release
+        else -> null
+    }
+    val message = when (val s = state) {
+        UpdateState.Idle -> tr(R.string.upd_not_checked)
+        UpdateState.Checking -> tr(R.string.upd_checking)
+        is UpdateState.UpToDate -> tr(R.string.upd_home_current)
+        is UpdateState.Available -> tr(R.string.upd_version_available, s.release.version)
+        is UpdateState.NeedsPermission -> tr(R.string.upd_needs_permission)
+        is UpdateState.Downloading -> tr(R.string.upd_downloading_pct, s.release.version, (s.progress * 100).toInt())
+        is UpdateState.Installing -> tr(R.string.upd_installing_v, s.release.version)
+        is UpdateState.Failed -> s.message
+    }
+    val busy = state is UpdateState.Checking || state is UpdateState.Downloading || state is UpdateState.Installing
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(tr(R.string.upd_home)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Dr.Lode News ${manager.currentVersion}")
+                Text(message)
+                if (state is UpdateState.Downloading) {
+                    val progress = (state as UpdateState.Downloading).progress
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                }
+                if (!manager.canInstall) Text(tr(R.string.upd_debug))
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                enabled = !busy,
+                onClick = {
+                    when {
+                        state is UpdateState.NeedsPermission && !manager.canRequestInstalls() ->
+                            context.startActivity(manager.permissionIntent())
+                        release != null && manager.canInstall -> manager.install(release)
+                        !manager.canInstall -> context.startActivity(android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/" + news.openwire.BuildConfig.UPDATE_REPO + "/releases")))
+                        else -> manager.check()
+                    }
+                },
+            ) {
+                Text(when {
+                    state is UpdateState.NeedsPermission && !manager.canRequestInstalls() -> tr(R.string.upd_allow)
+                    release != null && manager.canInstall -> tr(R.string.upd_download_install, release.version)
+                    !manager.canInstall -> tr(R.string.upd_home_releases)
+                    else -> tr(R.string.upd_check)
+                })
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = { open = false }) { Text(tr(R.string.action_close)) } },
+    )
+}
+
 /** "What's new" sheet shown once after the app updates. */
 @Composable
 fun WhatsNewDialog(entry: Changelog.Entry, onDismiss: () -> Unit) {
@@ -184,7 +257,7 @@ fun UpdatesSettings(
     val state by manager.state.collectAsState()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(18.dp)) {
-            Text("Editrove ${manager.currentVersion}", style = serif(24.sp, FontWeight.Bold), color = g.textPrimary)
+            Text("Dr.Lode News ${manager.currentVersion}", style = serif(24.sp, FontWeight.Bold), color = g.textPrimary)
             Spacer(Modifier.height(4.dp))
             val checked = manager.lastChecked.takeIf { it > 0 }?.let { tr(R.string.upd_last_checked, news.openwire.domain.engine.NewsProcessor.formatRelativeTime(it)) } ?: tr(R.string.upd_not_checked)
             Text(

@@ -1,0 +1,4 @@
+Dr.Lode News Alpha 04
+• Home update shortcut and direct installation dialog.
+• Signed release publication pipeline with checksum and signing certificate verification.
+• Existing debug installations require a one-time migration to a signed release.

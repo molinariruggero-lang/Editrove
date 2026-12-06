@@ -105,14 +105,32 @@ class UpdateManager(
         job = scope.launch {
             try {
                 _state.value = UpdateState.Downloading(release, 0f)
-                val file = File(context.cacheDir, "updates/Editrove-${release.version}.apk")
+                val file = File(context.cacheDir, "updates/DrLodeNews-${release.version}.apk")
                 source.download(release, file) { p -> _state.value = UpdateState.Downloading(release, p) }
+                withContext(Dispatchers.IO) { verifyPackage(file) }
                 _state.value = UpdateState.Installing(release)
                 withContext(Dispatchers.IO) { commit(file, release) }
             } catch (e: Exception) {
                 _state.value = UpdateState.Failed(e.message ?: tr(R.string.upd_failed), release)
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun verifyPackage(file: File) {
+        val pm = context.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            else android.content.pm.PackageManager.GET_SIGNATURES
+        val candidate = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: error(tr(R.string.upd_invalid_package))
+        val current = pm.getPackageInfo(context.packageName, flags)
+        fun signers(info: android.content.pm.PackageInfo): Set<String> =
+            (if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures)
+                .orEmpty().map { it.toCharsString() }.toSet()
+        fun code(info: android.content.pm.PackageInfo): Long =
+            if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        val installed = signers(current)
+        require(candidate.packageName == context.packageName && code(candidate) > code(current) &&
+            installed.isNotEmpty() && signers(candidate) == installed) { tr(R.string.upd_invalid_package) }
     }
 
     private fun commit(file: File, release: ReleaseInfo) {

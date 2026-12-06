@@ -13,8 +13,8 @@ android {
         applicationId = "news.drlode"
         minSdk = 26
         targetSdk = 37
-        versionCode = 34
-        versionName = "1.0.0-alpha03"
+        versionCode = 35
+        versionName = "1.0.0-alpha04"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Editrove's built-in voices (sherpa-onnx) ship native code for ARM phones and tablets.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -25,7 +25,7 @@ android {
         val dataUrl = (project.findProperty("openwire.dataUrl") as String?) ?: "https://mgmourad.github.io/Editrove/"
         buildConfigField("String", "DATA_BASE_URL", "\"$dataUrl\"")
         // Self-update from GitHub Releases. Store builds (e.g. F-Droid) pass -Popenwire.selfUpdate=false.
-        val selfUpdate = (project.findProperty("openwire.selfUpdate") as String?)?.toBoolean() ?: false
+        val selfUpdate = (project.findProperty("openwire.selfUpdate") as String?)?.toBoolean() ?: true
         buildConfigField("boolean", "SELF_UPDATE", selfUpdate.toString())
         buildConfigField("String", "UPDATE_REPO", "\"molinariruggero-lang/Editrove\"")
     }
