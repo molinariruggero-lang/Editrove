@@ -118,7 +118,7 @@ class FeedRepositoryImpl(
     private val admissionGate = Semaphore(4)
     private suspend fun admitted(articles: List<Article>): List<Article> {
         val verifier = verifyFreeArticle ?: return articles
-        val resolved = withPublisherLinks(articles)
+        val resolved = withPublisherLinks(NewsProcessor.deduplicate(articles)).distinctBy { it.originalUrl ?: it.id }
         return coroutineScope {
             resolved.map { article -> async {
                 val url = article.originalUrl ?: return@async null
@@ -232,6 +232,8 @@ class FeedRepositoryImpl(
                 source("rai_all", "RaiNews", "https://www.rainews.it/rss/tutti", "rainews.it"),
                 source("tgcom_home", "TGcom24", "https://www.tgcom24.mediaset.it/rss/homepage.xml", "tgcom24.mediaset.it"),
                 source("sky_latest", "Sky TG24", "https://tg24.sky.it/rss/tg24_flipboard.ultimenews.xml", "tg24.sky.it"),
+                source("ansa_world", "ANSA Mondo", "https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml", "ansa.it"),
+                source("ansa_economy", "ANSA Economia", "https://www.ansa.it/sito/notizie/economia/economia_rss.xml", "ansa.it"),
             )
             "INTERNATIONAL" -> listOf(
                 source("ansa_world", "ANSA", "https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml", "ansa.it"),
@@ -378,8 +380,9 @@ class FeedRepositoryImpl(
         woven = rank(topic, woven) // LATEST stays chronological inside the ranker
 
         if (woven.isEmpty()) {
-            if (verifyFreeArticle != null) store(topic.id, emptyList())
-            if (cached.isEmpty() || verifyFreeArticle != null) emit(FeedResult.Empty(topic.id))
+            if (cached.isNotEmpty()) {
+                emit(FeedResult.Success(cached, fromCache = true, updatedAt = feedState?.lastUpdated(topic.id) ?: 0L, failedSources = configs.map { it.name }))
+            } else emit(FeedResult.Empty(topic.id))
             return
         }
         store(topic.id, woven)

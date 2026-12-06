@@ -1,0 +1,1 @@
+Alpha 06: più notizie ANSA internazionali ed economiche in home, deduplicazione prima della verifica HTTP e conservazione della cache verificata quando il refresh non restituisce articoli.
